@@ -1,314 +1,218 @@
-import {Component, createSignal, mergeProps, onCleanup, splitProps} from "solid-js";
-import classNames from "./classnames";
-import addEventListener from "dom-helpers/addEventListener";
-import canUseDOM from "dom-helpers/canUseDOM";
-import ownerDocument from "dom-helpers/ownerDocument";
-import removeEventListener from "dom-helpers/removeEventListener";
-import getScrollbarSize from "dom-helpers/scrollbarSize";
-import transitionEnd from "dom-helpers/transitionEnd";
-import {
-  Modal as BaseModal,
-  ModalHandle,
-  ModalInstance,
-  ModalProps as BaseModalProps,
-} from "solid-bootstrap-core";
-import {getSharedManager} from "./BootstrapModalManager";
-import Fade, {FadeProps} from "./Fade";
-import ModalBody from "./ModalBody";
-import ModalContext from "./ModalContext";
-import ModalDialog from "./ModalDialog";
-import ModalFooter from "./ModalFooter";
-import ModalHeader from "./ModalHeader";
-import ModalTitle from "./ModalTitle";
-import {BsPrefixRefForwardingComponent} from "./helpers";
-import {useBootstrapPrefix, useIsRTL} from "./ThemeProvider";
-import {Dynamic, isServer} from "solid-js/web";
+import {createEffect, createSignal, omit, onFlush, Show} from "solid-js";
+import {dynamic, Portal, type JSX, type ValidComponent} from "@solidjs/web";
+import {createBsComponent} from "./internal/createBsComponent.jsx";
+import {createModalLayer} from "./internal/createModalLayer.js";
+import {clearOnUnmount, createTransition, transitionsEnded} from "./internal/createTransition.js";
+import {resolveContainer} from "./internal/resolveContainer.js";
+import {lockedScrollbarWidth} from "./internal/scrollLock.js";
+import {ModalContext} from "./ModalContext.js";
+import {ModalDialog, type ModalDialogProps} from "./ModalDialog.jsx";
+import {ModalHeader} from "./ModalHeader.jsx";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, Container, TransitionCallbacks} from "./types.js";
 
-export interface ModalProps
-  extends Omit<
-    BaseModalProps,
-    "role" | "renderBackdrop" | "renderDialog" | "transition" | "backdropTransition" | "children"
-  > {
-  size?: "sm" | "lg" | "xl";
-  fullscreen?: true | string | "sm-down" | "md-down" | "lg-down" | "xl-down" | "xxl-down";
-  bsPrefix?: string;
-  centered?: boolean;
-  backdropClass?: string;
+export interface ModalOwnProps extends BsProps, TransitionCallbacks {
+  show?: boolean;
+  /** Called when the user asks to close the modal. Set `show` to false in response. */
+  onHide?: () => void;
+  /** Called each time the modal opens. */
+  onShow?: () => void;
+  /** Use `static` for a backdrop that does not close the modal when clicked. */
+  backdrop?: boolean | "static";
+  backdropClass?: JSX.ClassValue;
+  /** Close with the Escape key. Defaults to true. */
+  keyboard?: boolean;
+  /** Call `event.preventDefault()` to keep the modal open. */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /** Fade in and out. Defaults to true. */
   animation?: boolean;
-  dialogClass?: string;
-  contentClass?: string;
-  dialogAs?: Component;
-  scrollable?: boolean;
-  [other: string]: any;
+  /** Focus the first control when opened. Defaults to true. */
+  autoFocus?: boolean;
+  /** Keep the Tab key inside the modal. Defaults to true. */
+  enforceFocus?: boolean;
+  /** Return focus to where it was after closing. Defaults to true. */
+  restoreFocus?: boolean;
+  restoreFocusOptions?: FocusOptions;
+  /** Where to render the modal. Defaults to `<body>`. */
+  container?: Container;
+  /** Replaces `Modal.Dialog`. */
+  dialogAs?: ValidComponent;
+  dialogClass?: JSX.ClassValue;
+  style?: JSX.CSSProperties;
+  /** The `.modal` element. */
+  ref?: JSX.Ref<HTMLDivElement>;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
 }
 
-const defaultProps: Partial<ModalProps> = {
-  show: false,
-  backdrop: true,
-  keyboard: true,
-  autoFocus: true,
-  enforceFocus: true,
-  restoreFocus: true,
-  animation: true,
-  dialogAs: ModalDialog,
-};
+/** Other props go to the `.modal-dialog` element. */
+export type ModalProps = ModalOwnProps & Omit<ModalDialogProps, keyof ModalOwnProps>;
 
-/* eslint-disable no-use-before-define, react/no-multi-comp */
-function DialogTransition(props: FadeProps) {
-  return <Fade {...props} timeout={undefined} />;
-}
+const OWN_KEYS = [
+  "show",
+  "onHide",
+  "onShow",
+  "backdrop",
+  "backdropClass",
+  "keyboard",
+  "onEscapeKeyDown",
+  "animation",
+  "autoFocus",
+  "enforceFocus",
+  "restoreFocus",
+  "restoreFocusOptions",
+  "container",
+  "dialogAs",
+  "dialogClass",
+  "style",
+  "ref",
+  "class",
+  "aria-label",
+  "aria-labelledby",
+  "aria-describedby",
+  "onEnter",
+  "onEntering",
+  "onEntered",
+  "onExit",
+  "onExiting",
+  "onExited",
+] as const;
 
-function BackdropTransition(props: FadeProps) {
-  return <Fade {...props} timeout={undefined} />;
-}
+function ModalRoot(props: ModalProps) {
+  const prefix = useBootstrapPrefix(() => props.bsPrefix, "modal");
+  const [bouncing, setBouncing] = createSignal(false);
+  const [backdropNode, setBackdropNode] = createSignal<HTMLElement>();
+  const [node, setNode] = createSignal<HTMLElement>();
+  const Dialog = dynamic<ValidComponent>(() => props.dialogAs ?? ModalDialog);
+  const dialogOf = (modal: HTMLElement) => modal.firstElementChild ?? modal;
 
-/* eslint-enable no-use-before-define */
-const Modal: BsPrefixRefForwardingComponent<"div", ModalProps> = (p: ModalProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), [
-    "bsPrefix",
-    "class",
-    "style",
-    "dialogClass",
-    "contentClass",
-    "children",
-    "dialogAs",
-    "aria-labelledby",
-    /* BaseModal props */
-    "show",
-    "animation",
-    "backdrop",
-    "keyboard",
-    "onEscapeKeyDown",
-    "onShow",
-    "onHide",
-    "container",
-    "autoFocus",
-    "enforceFocus",
-    "restoreFocus",
-    "restoreFocusOptions",
-    "onEntered",
-    "onExit",
-    "onExiting",
-    "onEnter",
-    "onEntering",
-    "onExited",
-    "backdropClass",
-    "manager",
-  ]);
-  const [modalStyle, setStyle] = createSignal({});
-  const [animateStaticModal, setAnimateStaticModal] = createSignal(false);
-  let waitingForMouseUpRef = false;
-  let ignoreBackdropClickRef = false;
-  let removeStaticModalAnimationRef: (() => void) | null = null;
-  let modal: ModalHandle;
-  const isRTL = useIsRTL();
-  const mergedRef = (ref: ModalHandle) => {
-    modal = ref;
-    props.ref?.(ref);
-  };
-  const bsPrefix = useBootstrapPrefix(local.bsPrefix, "modal");
+  const transition = createTransition({
+    in: () => props.show,
+    node,
+    alsoAnimated: () => [node()?.firstElementChild, backdropNode()],
+    appear: () => true,
+    mountOnEnter: () => true,
+    unmountOnExit: () => true,
+    callbacks: props,
+  });
+  const animated = () => props.animation !== false;
+  const hide = () => props.onHide?.();
 
-  const modalContext = {
-    get onHide() {
-      return local.onHide;
-    },
-  };
-
-  function getModalManager() {
-    if (local.manager) return local.manager;
-    return getSharedManager({isRTL: isRTL()});
-  }
-
-  function updateDialogStyle(node: Element) {
-    if (!canUseDOM) return;
-
-    const containerIsOverflowing = getModalManager().getScrollbarWidth() > 0;
-
-    const modalIsOverflowing = node.scrollHeight > ownerDocument(node).documentElement.clientHeight;
-
-    setStyle({
-      paddingRight: containerIsOverflowing && !modalIsOverflowing ? getScrollbarSize() : undefined,
-      paddingLeft: !containerIsOverflowing && modalIsOverflowing ? getScrollbarSize() : undefined,
+  /** Bootstrap's hint that a static modal cannot be dismissed this way. */
+  const bounce = () => {
+    const modal = node();
+    if (!modal || !animated()) return;
+    setBouncing(true);
+    onFlush(() => {
+      void transitionsEnded([dialogOf(modal)]).then(() => setBouncing(false));
     });
-  }
-
-  const handleWindowResize = () => {
-    if (modal) {
-      updateDialogStyle(modal.dialog!);
-    }
   };
 
-  onCleanup(() => {
-    if (!isServer) {
-      removeEventListener(window as any, "resize", handleWindowResize);
-    }
-    removeStaticModalAnimationRef?.();
+  clearOnUnmount(transition.mounted, () => {
+    setNode(undefined);
+    setBackdropNode(undefined);
   });
 
-  // We prevent the modal from closing during a drag by detecting where the
-  // the click originates from. If it starts in the modal and then ends outside
-  // don't close.
-  const handleDialogMouseDown = () => {
-    waitingForMouseUpRef = true;
-  };
+  createModalLayer({
+    mounted: transition.mounted,
+    wanted: transition.wanted,
+    node,
+    onEscape: (event) => {
+      if (props.keyboard === false) {
+        if (props.backdrop === "static") bounce();
+        return;
+      }
+      props.onEscapeKeyDown?.(event);
+      if (!event.defaultPrevented) hide();
+    },
+    onShow: () => props.onShow,
+    autoFocus: () => props.autoFocus !== false,
+    enforceFocus: () => props.enforceFocus !== false,
+    restoreFocus: () => props.restoreFocus !== false,
+    restoreFocusOptions: () => props.restoreFocusOptions,
+    lockScroll: () => true,
+  });
 
-  const handleMouseUp = (e: any) => {
-    if (waitingForMouseUpRef && modal && e.target === modal.dialog) {
-      ignoreBackdropClickRef = true;
-    }
-    waitingForMouseUpRef = false;
-  };
-
-  const handleStaticModalAnimation = () => {
-    setAnimateStaticModal(true);
-    removeStaticModalAnimationRef = transitionEnd(modal!.dialog as any, () => {
-      setAnimateStaticModal(false);
-    });
-  };
-
-  const handleStaticBackdropClick = (e: any) => {
-    if (e.target !== e.currentTarget) {
-      return;
-    }
-
-    handleStaticModalAnimation();
-  };
-
-  const handleClick = (e: any) => {
-    if (local.backdrop === "static") {
-      handleStaticBackdropClick(e);
-      return;
-    }
-
-    if (ignoreBackdropClickRef || e.target !== e.currentTarget) {
-      ignoreBackdropClickRef = false;
-      return;
-    }
-
-    local.onHide?.();
-  };
-
-  const handleEscapeKeyDown = (e: any) => {
-    if (!local.keyboard && local.backdrop === "static") {
-      // Call preventDefault to stop modal from closing in restart ui,
-      // then play our animation.
-      e.preventDefault();
-      handleStaticModalAnimation();
-    } else if (local.keyboard && local.onEscapeKeyDown) {
-      local.onEscapeKeyDown(e);
-    }
-  };
-
-  const handleEnter: BaseModalProps["onEnter"] = (node?: any, ...args) => {
-    if (node) {
-      // @ts-ignore
-      node.style.display = "block";
-      updateDialogStyle(node);
-    }
-
-    local.onEnter?.(node, ...args);
-  };
-
-  const handleExit: BaseModalProps["onExit"] = (...args) => {
-    removeStaticModalAnimationRef?.();
-    local.onExit?.(...args);
-  };
-
-  const handleEntering: BaseModalProps["onEntering"] = (...args) => {
-    local.onEntering?.(...args);
-
-    if (!isServer) {
-      // FIXME: This should work even when animation is disabled.
-      addEventListener(window as any, "resize", handleWindowResize);
-    }
-  };
-
-  const handleExited: BaseModalProps["onExited"] = (node?: any) => {
-    if (node) node.style.display = ""; // RHL removes it sometimes
-    local.onExited?.(node);
-
-    if (!isServer) {
-      // FIXME: This should work even when animation is disabled.
-      removeEventListener(window as any, "resize", handleWindowResize);
-    }
-  };
-
-  const renderBackdrop = (backdropProps: any) => (
-    <div
-      {...backdropProps}
-      class={classNames(`${bsPrefix}-backdrop`, local.backdropClass, !local.animation && "show")}
-    />
+  // Keeps the dialog centred where it would be without the scrollbar changes, as Bootstrap does.
+  createEffect(
+    () => node(),
+    (modal) => {
+      if (!modal) return;
+      const adjust = () => {
+        const overflows = modal.scrollHeight > document.documentElement.clientHeight;
+        const page = lockedScrollbarWidth();
+        const own = modal.offsetWidth - modal.clientWidth;
+        modal.style.paddingRight = page && !overflows ? `${page}px` : "";
+        modal.style.paddingLeft = !page && overflows && own ? `${own}px` : "";
+      };
+      adjust();
+      window.addEventListener("resize", adjust);
+      return () => window.removeEventListener("resize", adjust);
+    },
   );
 
-  const baseModalStyle = () => {
-    let s = {...local.style, ...modalStyle()};
-
-    // Sets `display` always block when `animation` is false
-    if (!local.animation) {
-      s.display = "block";
-    }
-    return s;
+  // Selecting text and letting go outside the dialog also produces a click on the backdrop.
+  let pressedInside = false;
+  const onBackdropClick = (event: MouseEvent) => {
+    const ignore = pressedInside || event.target !== event.currentTarget;
+    pressedInside = false;
+    if (ignore || props.backdrop === false) return;
+    if (props.backdrop === "static") bounce();
+    else hide();
   };
 
-  const renderDialog = (dialogProps: any) => (
-    <div
-      role="dialog"
-      {...dialogProps}
-      style={baseModalStyle()}
-      class={classNames(local.class, bsPrefix, animateStaticModal() && `${bsPrefix}-static`)}
-      onClick={local.backdrop ? handleClick : undefined}
-      onMouseUp={handleMouseUp}
-      aria-labelledby={local["aria-labelledby"]}
-    >
-      <Dynamic
-        component={local.dialogAs as typeof ModalDialog}
-        {...props}
-        onMouseDown={handleDialogMouseDown}
-        class={local.dialogClass}
-        contentClass={local.contentClass}
-      >
-        {local.children}
-      </Dynamic>
-    </div>
-  );
+  const rest = omit(props, ...OWN_KEYS);
 
   return (
-    <ModalContext.Provider value={modalContext}>
-      <BaseModal
-        show={local.show}
-        ref={mergedRef}
-        backdrop={local.backdrop}
-        container={local.container}
-        keyboard // Always set true - see handleEscapeKeyDown
-        autoFocus={local.autoFocus}
-        enforceFocus={local.enforceFocus}
-        restoreFocus={local.restoreFocus}
-        restoreFocusOptions={local.restoreFocusOptions}
-        onEscapeKeyDown={handleEscapeKeyDown}
-        onShow={local.onShow}
-        onHide={local.onHide}
-        onEnter={handleEnter}
-        onEntering={handleEntering}
-        onEntered={local.onEntered}
-        onExit={handleExit}
-        onExiting={local.onExiting}
-        onExited={handleExited}
-        manager={getModalManager()}
-        transition={local.animation ? DialogTransition : undefined}
-        backdropTransition={local.animation ? BackdropTransition : undefined}
-        renderBackdrop={renderBackdrop}
-        renderDialog={renderDialog}
-      />
-    </ModalContext.Provider>
+    <Show when={transition.mounted()}>
+      <Portal mount={resolveContainer(props.container)}>
+        <ModalContext value={{hide}}>
+          <Show when={props.backdrop !== false}>
+            <div
+              ref={setBackdropNode}
+              class={[
+                `${prefix()}-backdrop`,
+                {fade: animated(), show: transition.shown()},
+                props.backdropClass,
+              ]}
+            />
+          </Show>
+          <div
+            ref={[setNode, props.ref]}
+            role="dialog"
+            aria-modal="true"
+            aria-label={props["aria-label"]}
+            aria-labelledby={props["aria-labelledby"]}
+            aria-describedby={props["aria-describedby"]}
+            tabindex="-1"
+            style={{display: "block", ...props.style}}
+            class={[
+              props.class,
+              prefix(),
+              {
+                fade: animated(),
+                show: transition.shown(),
+                [`${prefix()}-static`]: bouncing(),
+              },
+            ]}
+            onMouseDown={(event) => {
+              pressedInside = event.target !== event.currentTarget;
+            }}
+            onClick={onBackdropClick}
+          >
+            <Dialog {...rest} class={props.dialogClass} />
+          </div>
+        </ModalContext>
+      </Portal>
+    </Show>
   );
-};
+}
 
-export default Object.assign(Modal, {
-  Body: ModalBody,
-  Header: ModalHeader,
-  Title: ModalTitle,
-  Footer: ModalFooter,
+export const Modal = Object.assign(ModalRoot, {
+  Body: createBsComponent("modal-body"),
   Dialog: ModalDialog,
-  TRANSITION_DURATION: 300,
-  BACKDROP_TRANSITION_DURATION: 150,
+  Footer: createBsComponent("modal-footer"),
+  Header: ModalHeader,
+  Title: createBsComponent("modal-title", "div", "h4"),
 });

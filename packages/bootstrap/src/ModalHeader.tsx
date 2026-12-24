@@ -1,21 +1,47 @@
-import {JSX, mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import {CloseButtonVariant} from "./CloseButton";
-import AbstractModalHeader, {AbstractModalHeaderProps} from "./AbstractModalHeader";
-import {BsPrefixOnlyProps} from "./helpers";
+import {omit, Show, useContext} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import {CloseButton, type CloseButtonVariant} from "./CloseButton.jsx";
+import {ModalContext} from "./ModalContext.js";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps} from "./types.js";
 
-export interface ModalHeaderProps extends AbstractModalHeaderProps, BsPrefixOnlyProps {}
+export interface ModalHeaderProps
+  extends BsProps, Omit<JSX.HTMLAttributes<HTMLDivElement>, "class"> {
+  /** Shows a button that closes the surrounding modal. */
+  closeButton?: boolean;
+  closeLabel?: string;
+  closeVariant?: CloseButtonVariant;
+  /** Called when the close button is clicked, after the modal's own `onHide`. */
+  onHide?: () => void;
+}
 
-const defaultProps = {
-  closeLabel: "Close",
-  closeButton: false,
-};
+export function ModalHeader(props: ModalHeaderProps) {
+  const prefix = useBootstrapPrefix(() => props.bsPrefix, "modal-header");
+  const modal = useContext(ModalContext);
+  const rest = omit(
+    props,
+    "bsPrefix",
+    "class",
+    "closeButton",
+    "closeLabel",
+    "closeVariant",
+    "onHide",
+    "children",
+  );
 
-const ModalHeader = (p: ModalHeaderProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), ["bsPrefix", "class"]);
-  const bsPrefix = useBootstrapPrefix(local.bsPrefix, "modal-header");
-  return <AbstractModalHeader {...props} class={classNames(local.class, bsPrefix)} />;
-};
-
-export default ModalHeader;
+  return (
+    <div {...rest} class={[props.class, prefix()]}>
+      {props.children}
+      <Show when={props.closeButton}>
+        <CloseButton
+          aria-label={props.closeLabel}
+          variant={props.closeVariant}
+          onClick={() => {
+            modal?.hide();
+            props.onHide?.();
+          }}
+        />
+      </Show>
+    </div>
+  );
+}

@@ -1,54 +1,50 @@
-import {JSX, mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import {BsPrefixProps} from "./helpers";
+import {omit} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, LiteralUnion} from "./types.js";
 
-export interface ModalDialogProps extends JSX.HTMLAttributes<HTMLDivElement>, BsPrefixProps {
-  size?: "sm" | "lg" | "xl";
-  fullscreen?: true | string | "sm-down" | "md-down" | "lg-down" | "xl-down" | "xxl-down";
+export interface ModalDialogProps
+  extends BsProps, Omit<JSX.HTMLAttributes<HTMLDivElement>, "class"> {
+  size?: LiteralUnion<"sm" | "lg" | "xl">;
+  /** `true`, or the breakpoint below which the modal fills the screen. */
+  fullscreen?: true | LiteralUnion<"sm-down" | "md-down" | "lg-down" | "xl-down" | "xxl-down">;
+  /** Centre vertically. */
   centered?: boolean;
+  /** Scroll the body instead of the whole modal. */
   scrollable?: boolean;
-  contentClass?: string;
+  contentClass?: JSX.ClassValue;
 }
 
-const defaultProps: Partial<ModalDialogProps> = {};
-
-const ModalDialog = (p: ModalDialogProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), [
+export function ModalDialog(props: ModalDialogProps) {
+  const prefix = useBootstrapPrefix(() => props.bsPrefix, "modal");
+  const rest = omit(
+    props,
     "bsPrefix",
     "class",
-    "contentClass",
-    "centered",
     "size",
     "fullscreen",
-    "children",
+    "centered",
     "scrollable",
-  ]);
-  const bsPrefix = useBootstrapPrefix(local.bsPrefix, "modal");
-  const dialogClass = `${bsPrefix}-dialog`;
-
-  const fullScreenClass =
-    typeof local.fullscreen === "string"
-      ? `${bsPrefix}-fullscreen-${local.fullscreen}`
-      : `${bsPrefix}-fullscreen`;
+    "contentClass",
+    "children",
+  );
 
   return (
     <div
-      {...props}
-      class={classNames(
-        dialogClass,
-        local.class,
-        local.size && `${bsPrefix}-${local.size}`,
-        local.centered && `${dialogClass}-centered`,
-        local.scrollable && `${dialogClass}-scrollable`,
-        local.fullscreen && fullScreenClass,
-      )}
+      {...rest}
+      class={[
+        `${prefix()}-dialog`,
+        props.class,
+        props.size && `${prefix()}-${props.size}`,
+        {
+          [`${prefix()}-dialog-centered`]: !!props.centered,
+          [`${prefix()}-dialog-scrollable`]: !!props.scrollable,
+        },
+        props.fullscreen &&
+          `${prefix()}-fullscreen${props.fullscreen === true ? "" : `-${props.fullscreen}`}`,
+      ]}
     >
-      <div class={classNames(`${bsPrefix}-content`, local.contentClass, local.contentClass)}>
-        {local.children}
-      </div>
+      <div class={[`${prefix()}-content`, props.contentClass]}>{props.children}</div>
     </div>
   );
-};
-
-export default ModalDialog;
+}

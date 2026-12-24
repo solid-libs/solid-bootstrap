@@ -1,196 +1,126 @@
-import {children, createSignal, JSX, mergeProps, splitProps} from "solid-js";
-import {isServer} from "solid-js/web";
-import contains from "dom-helpers/contains";
-import {createControlledProp} from "solid-bootstrap-core";
-import Overlay, {OverlayProps} from "./Overlay";
+import {children, createEffect, createMemo, createSignal, omit} from "solid-js";
+import {createControllable} from "./internal/createControllable.js";
+import {findElement} from "./internal/findElement.js";
+import {Overlay, type OverlayChildren, type OverlayProps} from "./Overlay.jsx";
+import type {Element} from "./types.js";
 
 export type OverlayTriggerType = "hover" | "click" | "focus";
 
-export type OverlayDelay = number | {show: number; hide: number};
-
-export type OverlayInjectedProps = {
-  onFocus?: (...args: any[]) => any;
-};
-
-export type OverlayTriggerRenderProps = OverlayInjectedProps & {
-  ref: (ref: any) => void;
-};
-
-export interface OverlayTriggerProps extends Omit<OverlayProps, "children" | "target"> {
-  children: JSX.Element;
+export interface OverlayTriggerProps extends Omit<OverlayProps, "children" | "target" | "onHide"> {
+  /** A Tooltip or Popover, or a function as described for `Overlay`. */
+  overlay: OverlayChildren;
+  /** Defaults to `["hover", "focus"]`. Avoid `hover` alone, which keyboard users cannot reach. */
   trigger?: OverlayTriggerType | OverlayTriggerType[];
-  delay?: OverlayDelay;
-  show?: boolean;
+  /** Milliseconds to wait before showing and hiding. */
+  delay?: number | {show: number; hide: number};
   defaultShow?: boolean;
-  onToggle?: (nextShow: boolean) => void;
-  flip?: boolean;
-  overlay: JSX.Element;
-
-  target?: never;
-  onHide?: never;
+  onToggle?: (show: boolean) => void;
+  /**
+   * One element, or a function whose `ref` goes on the element that triggers the overlay. Use a
+   * function when the component you render does not have a single root element.
+   */
+  children: Element | ((props: {ref: (node: globalThis.Element) => void}) => Element);
 }
 
-function normalizeDelay(delay?: OverlayDelay) {
-  return delay && typeof delay === "object"
-    ? delay
-    : {
-        show: delay,
-        hide: delay,
+export function OverlayTrigger(props: OverlayTriggerProps) {
+  const [show, setShow] = createControllable<boolean>(
+    () => props.show,
+    () => !!props.defaultShow,
+    () => props.onToggle,
+  );
+  const [refNode, setRefNode] = createSignal<globalThis.Element>();
+  const [overlayNode, setOverlayNode] = createSignal<HTMLElement>();
+  const resolved = children(() => {
+    const child = props.children;
+    return typeof child === "function"
+      ? child({ref: (node) => void setRefNode(() => node)})
+      : child;
+  });
+  const target = createMemo(() => refNode() ?? findElement(resolved.toArray()));
+  const triggers = createMemo(() => [props.trigger ?? ["hover", "focus"]].flat().join());
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const toggle = (next: boolean, delay = 0) => {
+    clearTimeout(timer);
+    if (delay > 0) timer = setTimeout(() => toggle(next), delay);
+    else if (show() !== next) setShow(next);
+  };
+  const toggleLater = (next: boolean) => {
+    const {delay} = props;
+    toggle(next, typeof delay === "object" ? delay[next ? "show" : "hide"] : delay);
+  };
+
+  createEffect(
+    () => [target(), triggers()] as const,
+    ([node, types]) => {
+      if (!node) return;
+      const controller = new AbortController();
+      const {signal} = controller;
+      const open = () => toggleLater(true);
+      const close = () => toggleLater(false);
+      if (types.includes("click")) {
+        node.addEventListener("click", () => toggle(!show()), {signal});
+      }
+      if (types.includes("focus")) {
+        node.addEventListener("focusin", open, {signal});
+        node.addEventListener("focusout", close, {signal});
+      }
+      if (types.includes("hover")) {
+        node.addEventListener("mouseenter", open, {signal});
+        node.addEventListener("mouseleave", close, {signal});
+      }
+      return () => {
+        controller.abort();
+        clearTimeout(timer);
       };
-}
-
-// Simple implementation of mouseEnter and mouseLeave.
-// React's built version is broken: https://github.com/facebook/react/issues/4251
-// for cases when the trigger is disabled and mouseOut/Over can cause flicker
-// moving from one child element to another.
-function handleMouseOverOut(
-  // eslint-disable-next-line @typescript-eslint/no-shadow
-  handler: (...args: [Event, ...any[]]) => any,
-  args: [Event, ...any[]],
-  relatedNative: "fromElement" | "toElement",
-) {
-  const [e] = args;
-  const target = e.currentTarget;
-  const related = (e as MouseEvent).relatedTarget;
-
-  if ((!related || related !== target) && !contains(target as Element, related as Element)) {
-    handler(...args);
-  }
-}
-
-const defaultProps = {
-  defaultShow: false,
-  trigger: ["hover", "focus"],
-  popperConfig: {},
-};
-
-function OverlayTrigger(p: OverlayTriggerProps) {
-  const [local, props] = splitProps(
-    mergeProps(
-      defaultProps,
-      {
-        flip: p.placement && p.placement.indexOf("auto") !== -1,
-      },
-      p,
-    ),
-    [
-      "trigger",
-      "overlay",
-      "children",
-      "popperConfig",
-      "show",
-      "defaultShow",
-      "onToggle",
-      "delay",
-      "placement",
-      "flip",
-    ],
-  );
-  let [triggerNodeRef, setTriggerNodeRef] = createSignal<Element | undefined>();
-  let timeout: number;
-  let hoverStateRef: string = "";
-
-  const [show, setShow] = createControlledProp(
-    () => local.show,
-    () => local.defaultShow,
-    local.onToggle,
+    },
   );
 
-  const delay = normalizeDelay(local.delay);
+  createEffect(
+    () => [target(), show() ? overlayNode() : undefined] as const,
+    ([node, overlay]) => {
+      if (!node || !overlay?.id) return;
+      const previous = node.getAttribute("aria-describedby");
+      node.setAttribute("aria-describedby", previous ? `${previous} ${overlay.id}` : overlay.id);
+      return () => {
+        if (previous == null) node.removeAttribute("aria-describedby");
+        else node.setAttribute("aria-describedby", previous);
+      };
+    },
+  );
 
-  const handleShow = () => {
-    window.clearTimeout(timeout);
-    hoverStateRef = "show";
-
-    if (!delay.show) {
-      setShow(true);
-      return;
-    }
-
-    timeout = window.setTimeout(() => {
-      if (hoverStateRef === "show") setShow(true);
-    }, delay.show);
+  const onHide = (event: Event) => {
+    // The trigger's own click handler deals with this one.
+    const onTrigger = event.type !== "keydown" && event.composedPath().includes(target()!);
+    if (!onTrigger || !triggers().includes("click")) toggle(false);
   };
 
-  const handleHide = () => {
-    window.clearTimeout(timeout);
-    hoverStateRef = "hide";
-
-    if (!delay.hide) {
-      setShow(false);
-      return;
-    }
-
-    timeout = window.setTimeout(() => {
-      if (hoverStateRef === "hide") setShow(false);
-    }, delay.hide);
-  };
-
-  const handleFocus = (...args: any[]) => {
-    handleShow();
-  };
-
-  const handleBlur = (...args: any[]) => {
-    handleHide();
-  };
-
-  const handleClick = (...args: any[]) => {
-    setShow(!show());
-  };
-
-  const handleMouseOver = (...args: [Event, ...any[]]) => {
-    handleMouseOverOut(handleShow, args, "fromElement");
-  };
-
-  const handleMouseOut = (...args: [Event, ...any[]]) => {
-    handleMouseOverOut(handleHide, args, "toElement");
-  };
-
-  const addListeners = (el: Element) => {
-    const triggers: string[] = local.trigger == null ? [] : [].concat(local.trigger as any);
-    if (triggers.indexOf("click") !== -1) {
-      el.addEventListener("click", handleClick);
-    }
-    if (triggers.indexOf("focus") !== -1) {
-      el.addEventListener("focus", handleFocus);
-      el.addEventListener("blur", handleBlur);
-    }
-    if (triggers.indexOf("hover") !== -1) {
-      el.addEventListener("mouseover", handleMouseOver);
-      el.addEventListener("mouseout", handleMouseOut);
-    }
-    // no need to cleanup as element will be removed anyway
-  };
-
-  const resolvedChildren = children(() => local.children);
-
-  const Target = () => {
-    let el = resolvedChildren();
-    // children() returns a function if the function takes arguments
-    while (typeof el === "function") el = (el as Function)();
-    setTriggerNodeRef(el as Element);
-    if (!isServer) {
-      addListeners(el as Element);
-    }
-    return el as Element;
-  };
+  const rest = omit(
+    props,
+    "overlay",
+    "trigger",
+    "delay",
+    "defaultShow",
+    "onToggle",
+    "children",
+    "show",
+  );
 
   return (
     <>
-      <Target />
+      {resolved()}
       <Overlay
-        {...props}
+        {...rest}
         show={show()}
-        onHide={handleHide}
-        flip={local.flip}
-        placement={local.placement}
-        popperConfig={local.popperConfig}
-        target={triggerNodeRef}
+        target={target()}
+        onHide={onHide}
+        ref={(node) => {
+          setOverlayNode(node);
+          props.ref?.(node);
+        }}
       >
-        {local.overlay}
+        {props.overlay}
       </Overlay>
     </>
   );
 }
-
-export default OverlayTrigger;

@@ -1,91 +1,122 @@
-import {JSX, mergeProps, splitProps, useContext} from "solid-js";
-import classNames from "./classnames";
+import {flush, omit, useContext} from "solid-js";
+import {dynamic, type JSX, type ValidComponent} from "@solidjs/web";
+import {createBsComponent} from "./internal/createBsComponent.jsx";
+import {createControllable} from "./internal/createControllable.js";
+import {callHandler} from "./internal/events.js";
 import {
-  createControlledProp,
-  EventKey,
-  Nav as BaseNav,
-  NavProps as BaseNavProps,
-} from "solid-bootstrap-core";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import NavbarContext from "./NavbarContext";
-import CardHeaderContext from "./CardHeaderContext";
-import NavItem from "./NavItem";
-import NavLink from "./NavLink";
-import {BsPrefixProps, BsPrefixRefForwardingComponent} from "./helpers";
+  EVENT_KEY_ATTRIBUTE,
+  NavContext,
+  SelectableContext,
+  TabContext,
+  toEventKey,
+} from "./NavContext.js";
+import {NavLink} from "./NavLink.jsx";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, EventKey, LiteralUnion, PolymorphicProps, SelectCallback} from "./types.js";
 
-export interface NavProps extends BsPrefixProps, BaseNavProps {
-  navbarBsPrefix?: string;
-  cardHeaderBsPrefix?: string;
-  variant?: "tabs" | "pills";
+export interface NavOwnProps extends BsProps {
+  variant?: LiteralUnion<"tabs" | "pills" | "underline">;
+  /** The `eventKey` (or `href`) of the active link. */
+  activeKey?: EventKey;
   defaultActiveKey?: EventKey;
+  onSelect?: SelectCallback;
+  /** Fill the available width. */
   fill?: boolean;
+  /** Fill the available width with equal items. */
   justify?: boolean;
-  navbar?: boolean;
-  navbarScroll?: boolean;
+  role?: JSX.HTMLAttributes<HTMLElement>["role"];
+  onKeyDown?: JSX.EventHandlerUnion<HTMLElement, KeyboardEvent>;
 }
 
-const defaultProps: Partial<NavProps> = {
-  as: "div",
-  justify: false,
-  fill: false,
-};
+export type NavProps<T extends ValidComponent = "div"> = PolymorphicProps<T, NavOwnProps>;
 
-const Nav: BsPrefixRefForwardingComponent<"div", NavProps> = (p: NavProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), [
+const STEPS: Record<string, number> = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1};
+
+function NavRoot<T extends ValidComponent = "div">(props: NavProps<T>) {
+  const own = props as NavProps<ValidComponent>;
+  const prefix = useBootstrapPrefix(() => own.bsPrefix, "nav");
+  const tabs = useContext(TabContext);
+  const parentSelect = useContext(SelectableContext);
+  const Tag = dynamic<ValidComponent>(() => own.as ?? "div");
+  const [activeKey, setActiveKey] = createControllable<EventKey | undefined, [Event]>(
+    () => own.activeKey,
+    () => own.defaultActiveKey,
+    () => (key, event) => own.onSelect?.(String(key), event),
+  );
+  const role = () => own.role ?? (tabs ? "tablist" : undefined);
+
+  const select: SelectCallback = (key, event) => {
+    setActiveKey(key, event);
+    parentSelect?.(key, event);
+  };
+
+  const onKeyDown = (event: Parameters<JSX.EventHandler<HTMLElement, KeyboardEvent>>[0]) => {
+    callHandler(own.onKeyDown, event);
+    const step = STEPS[event.key];
+    if (!tabs || event.defaultPrevented || (!step && event.key !== "Home" && event.key !== "End")) {
+      return;
+    }
+    const list = event.currentTarget;
+    const items = [
+      ...list.querySelectorAll<HTMLElement>(
+        `[${EVENT_KEY_ATTRIBUTE}]:not(:disabled, [aria-disabled=true])`,
+      ),
+    ];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    const next = step
+      ? items.at((index + step) % items.length)
+      : items.at(event.key === "Home" ? 0 : -1);
+    const key = next?.getAttribute(EVENT_KEY_ATTRIBUTE);
+    if (key == null) return;
+    event.preventDefault();
+    select(key, event);
+    // Focus follows the selection, which a controlled parent may have refused.
+    flush();
+    list.querySelector<HTMLElement>("[aria-selected=true]")?.focus();
+  };
+
+  const context = {
+    get role() {
+      return role();
+    },
+    get activeKey() {
+      return tabs ? tabs.activeKey : toEventKey(activeKey());
+    },
+  };
+
+  const rest = omit(
+    own,
     "as",
+    "bsPrefix",
+    "class",
+    "variant",
     "activeKey",
     "defaultActiveKey",
-    "bsPrefix",
-    "variant",
+    "onSelect",
     "fill",
     "justify",
-    "navbar",
-    "navbarScroll",
-    "class",
-    "onSelect",
-  ]);
-
-  const [activeKey, onSelect] = createControlledProp(
-    () => local.activeKey,
-    () => local.defaultActiveKey,
-    local.onSelect,
   );
-  const bsPrefix = useBootstrapPrefix(local.bsPrefix, "nav");
-
-  let navbarBsPrefix;
-  let cardHeaderBsPrefix;
-  let isNavbar = false;
-
-  const navbarContext = useContext(NavbarContext);
-  const cardHeaderContext = useContext(CardHeaderContext);
-
-  if (navbarContext) {
-    navbarBsPrefix = navbarContext.bsPrefix;
-    isNavbar = local.navbar == null ? true : local.navbar;
-  } else if (cardHeaderContext) {
-    ({cardHeaderBsPrefix} = cardHeaderContext);
-  }
 
   return (
-    <BaseNav
-      as={local.as}
-      activeKey={activeKey()}
-      onSelect={onSelect}
-      class={classNames(local.class, {
-        [bsPrefix]: !isNavbar,
-        [`${navbarBsPrefix}-nav`]: isNavbar,
-        [`${navbarBsPrefix}-nav-scroll`]: isNavbar && local.navbarScroll,
-        [`${cardHeaderBsPrefix}-${local.variant}`]: !!cardHeaderBsPrefix,
-        [`${bsPrefix}-${local.variant}`]: !!local.variant,
-        [`${bsPrefix}-fill`]: local.fill,
-        [`${bsPrefix}-justified`]: local.justify,
-      })}
-      {...props}
-    />
+    <SelectableContext value={select}>
+      <NavContext value={context}>
+        <Tag
+          {...rest}
+          role={role()}
+          onKeyDown={onKeyDown}
+          class={[
+            own.class,
+            prefix(),
+            own.variant && `${prefix()}-${own.variant}`,
+            {[`${prefix()}-fill`]: !!own.fill, [`${prefix()}-justified`]: !!own.justify},
+          ]}
+        />
+      </NavContext>
+    </SelectableContext>
   );
-};
+}
 
-export default Object.assign(Nav, {
-  Item: NavItem,
-  Link: NavLink,
-});
+export const NavItem = createBsComponent("nav-item");
+
+export const Nav = Object.assign(NavRoot, {Item: NavItem, Link: NavLink});

@@ -1,128 +1,95 @@
-import {JSX, mergeProps, splitProps, children, createMemo, For} from "solid-js";
-import {
-  createControlledProp,
-  EventKey,
-  Tabs as BaseTabs,
-  TabsProps as BaseTabsProps,
-} from "solid-bootstrap-core";
-import Nav from "./Nav";
-import NavLink from "./NavLink";
-import NavItem from "./NavItem";
-import TabContent from "./TabContent";
-import TabPane from "./TabPane";
-import {getTabTransitionComponent} from "./getTabTransitionComponent";
-import {TransitionType} from "./helpers";
-import {TabProps} from "./Tab";
+import {children, createMemo, createUniqueId, For, omit, Show} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import {createControllable} from "./internal/createControllable.js";
+import {Nav, NavItem, type NavOwnProps} from "./Nav.jsx";
+import {NavLink} from "./NavLink.jsx";
+import {TabContent, TabsContext, type TabProps} from "./Tab.jsx";
+import {TabContainer, type TabContainerProps} from "./TabContainer.jsx";
+import {TabPane} from "./TabPane.jsx";
+import type {EventKey} from "./types.js";
 
 export interface TabsProps
-  extends Omit<BaseTabsProps, "transition">,
-    Omit<JSX.HTMLAttributes<HTMLElement>, "onSelect"> {
-  variant?: "tabs" | "pills";
-  transition?: TransitionType;
+  extends
+    Omit<TabContainerProps, "generateChildId">,
+    Pick<NavOwnProps, "bsPrefix" | "class" | "variant" | "fill" | "justify" | "onKeyDown">,
+    Omit<
+      JSX.HTMLAttributes<HTMLUListElement>,
+      "id" | "class" | "role" | "onSelect" | "onKeyDown" | "children"
+    > {
+  ref?: JSX.Ref<HTMLUListElement>;
 }
 
-const defaultProps: Partial<TabsProps> = {
-  variant: "tabs",
-  mountOnEnter: false,
-  unmountOnExit: false,
-};
-
-function getDefaultActiveKey(tabs: TabProps[]) {
-  let defaultActiveKey: EventKey | undefined = undefined;
-  tabs.forEach((tab) => {
-    if (defaultActiveKey == null) {
-      defaultActiveKey = tab.eventKey;
-    }
-  });
-  return defaultActiveKey;
-}
-
-function RenderTab(props: TabProps) {
-  if (props.title == null) {
-    return null;
-  }
-
+export function Tabs(props: TabsProps) {
   return (
-    <NavItem as="li" role="presentation">
-      <NavLink
-        as="button"
-        type="button"
-        eventKey={props.eventKey}
-        disabled={props.disabled}
-        id={props.id}
-        class={props.tabClass}
-        {...(props.tabAttrs || {})}
-      >
-        {props.title}
-      </NavLink>
-    </NavItem>
+    <TabsContext value={true}>
+      <TabsLayout {...props} />
+    </TabsContext>
   );
 }
 
-const Tabs = (p: TabsProps) => {
-  const tabsAccessor = children(() => p.children);
-  const tabs = createMemo<TabProps[]>(() => {
-    const t = tabsAccessor();
-    return (Array.isArray(t) ? t : [t]) as unknown[] as TabProps[];
-  });
-
-  const [local, props] = splitProps(
-    mergeProps(
-      {
-        get activeKey() {
-          return getDefaultActiveKey(tabs());
-        },
-      },
-      defaultProps,
-      p,
-    ),
-    [
-      "id",
-      "onSelect",
-      "transition",
-      "mountOnEnter",
-      "unmountOnExit",
-      "children",
-      "activeKey",
-      "defaultActiveKey",
-      "mountOnEnter",
-    ],
+function TabsLayout(props: TabsProps) {
+  const uniqueId = createUniqueId();
+  const id = () => props.id ?? uniqueId;
+  const resolved = children(() => props.children);
+  const tabs = createMemo(() => resolved.toArray().filter(isTab));
+  const firstKey = () => tabs().find((tab) => tab.eventKey != null)?.eventKey;
+  const [selected, setSelected] = createControllable<EventKey | undefined, [Event]>(
+    () => props.activeKey,
+    () => props.defaultActiveKey,
+    () => (key, event) => props.onSelect?.(String(key), event),
   );
-  const [activeKey, onSelect] = createControlledProp(
-    () => p.activeKey,
-    () => p.defaultActiveKey ?? local.defaultActiveKey,
-    local.onSelect,
+
+  const rest = omit(
+    props,
+    "activeKey",
+    "defaultActiveKey",
+    "onSelect",
+    "transition",
+    "mountOnEnter",
+    "unmountOnExit",
+    "children",
   );
 
   return (
-    <BaseTabs
-      id={local.id}
-      activeKey={activeKey()}
-      onSelect={onSelect}
-      transition={getTabTransitionComponent(local.transition)}
-      mountOnEnter={local.mountOnEnter}
-      unmountOnExit={local.unmountOnExit}
+    <TabContainer
+      id={id()}
+      activeKey={selected() ?? firstKey()}
+      onSelect={(key, event) => setSelected(key, event)}
+      transition={props.transition}
+      mountOnEnter={props.mountOnEnter}
+      unmountOnExit={props.unmountOnExit}
     >
-      <Nav {...props} role="tablist" as="ul">
-        <For each={tabs()}>{(tabProps) => <RenderTab {...tabProps} />}</For>
+      <Nav {...rest} id={id()} as="ul" role="tablist" variant={props.variant ?? "tabs"}>
+        <For each={tabs()}>{(tab) => <TabButton tab={tab} />}</For>
       </Nav>
-
       <TabContent>
-        <For each={tabs()}>
-          {(tabProps) => {
-            const [_, childProps] = splitProps(tabProps, [
-              "title",
-              "disabled",
-              "tabClass",
-              "tabAttrs",
-            ]);
-
-            return <TabPane {...childProps} />;
-          }}
-        </For>
+        <For each={tabs()}>{(tab) => <TabPane {...paneProps(tab)} />}</For>
       </TabContent>
-    </BaseTabs>
+    </TabContainer>
   );
-};
+}
 
-export default Tabs;
+function TabButton(props: {tab: TabProps}) {
+  // Read once: each read of a JSX prop creates new elements.
+  const title = children(() => props.tab.title);
+  return (
+    <Show when={title() != null}>
+      <NavItem as="li" role="presentation">
+        <NavLink
+          as="button"
+          {...props.tab.tabAttrs}
+          eventKey={props.tab.eventKey}
+          disabled={props.tab.disabled}
+          class={props.tab.tabClass}
+        >
+          {title()}
+        </NavLink>
+      </NavItem>
+    </Show>
+  );
+}
+
+const isTab = (child: unknown): child is TabProps =>
+  typeof child === "object" && child !== null && "eventKey" in child;
+
+const paneProps = (tab: TabProps) => omit(tab, "title", "disabled", "tabClass", "tabAttrs");

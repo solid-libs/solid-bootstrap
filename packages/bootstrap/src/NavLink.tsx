@@ -1,58 +1,99 @@
-import {JSX, mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
+import {omit, useContext} from "solid-js";
+import {dynamic, type JSX, type ValidComponent} from "@solidjs/web";
+import {createPressable, isTrivialHref, PRESSABLE_KEYS} from "./internal/createPressable.js";
+import {callHandler} from "./internal/events.js";
 import {
-  Anchor,
-  useNavItem,
-  makeEventKey,
-  NavItemProps as BaseNavItemProps,
-} from "solid-bootstrap-core";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import {BsPrefixProps, BsPrefixRefForwardingComponent} from "./helpers";
-import {Dynamic} from "solid-js/web";
+  EVENT_KEY_ATTRIBUTE,
+  NavContext,
+  SelectableContext,
+  TabContext,
+  toEventKey,
+} from "./NavContext.js";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, EventKey, PolymorphicProps} from "./types.js";
 
-export interface NavLinkProps extends BsPrefixProps, Omit<BaseNavItemProps, "as"> {}
+export interface NavLinkOwnProps extends BsProps {
+  /** Overrides whether the surrounding Nav considers this link active. */
+  active?: boolean;
+  disabled?: boolean;
+  /** Identifies this link to the Nav. Defaults to `href`. */
+  eventKey?: EventKey;
+  href?: string;
+  id?: string;
+  role?: JSX.HTMLAttributes<HTMLElement>["role"];
+  tabindex?: number | string;
+  type?: string;
+  onClick?: JSX.EventHandlerUnion<HTMLElement, MouseEvent>;
+  onKeyDown?: JSX.EventHandlerUnion<HTMLElement, KeyboardEvent>;
+}
 
-const defaultProps: Partial<NavLinkProps> = {
-  as: Anchor,
-  disabled: false,
-};
+export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<T, NavLinkOwnProps>;
 
-const NavLink: BsPrefixRefForwardingComponent<"a", NavLinkProps> = (p: NavLinkProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), [
-    "as",
-    "bsPrefix",
-    "class",
-    "active",
-    "eventKey",
-  ]);
-  const bsPrefix = useBootstrapPrefix(local.bsPrefix, "nav-link");
-  const [navItemProps, meta] = useNavItem(
-    mergeProps(
-      {
-        get key() {
-          return makeEventKey(local.eventKey, props.href);
-        },
-        get active() {
-          return local.active;
-        },
+export function NavLink<T extends ValidComponent = "a">(props: NavLinkProps<T>) {
+  const own = props as NavLinkProps<ValidComponent>;
+  const prefix = useBootstrapPrefix(() => own.bsPrefix, "nav-link");
+  const nav = useContext(NavContext);
+  const tabs = useContext(TabContext);
+  const select = useContext(SelectableContext);
+  const tag = () => own.as ?? "a";
+  const Tag = dynamic<ValidComponent>(tag);
+
+  const key = () => toEventKey(own.eventKey, own.href);
+  const isActive = () => own.active ?? (nav != null && key() != null && nav.activeKey === key());
+  const role = () => own.role ?? (nav?.role === "tablist" ? "tab" : undefined);
+  const isTab = () => role() === "tab";
+  const paneId = () => {
+    const eventKey = key();
+    // A pane that has not been mounted yet cannot be referred to.
+    const paneExists = isActive() || !(tabs?.mountOnEnter || tabs?.unmountOnExit);
+    return tabs && eventKey != null && paneExists ? tabs.paneId(eventKey) : undefined;
+  };
+  const tabId = () => {
+    const eventKey = key();
+    return tabs && eventKey != null ? tabs.tabId(eventKey) : undefined;
+  };
+
+  const pressable = createPressable(
+    {
+      get disabled() {
+        return own.disabled;
       },
-      props,
-    ),
+      get href() {
+        return own.href;
+      },
+      get type() {
+        return own.type;
+      },
+      get role() {
+        return role();
+      },
+      get tabindex() {
+        return isTab() && !isActive() ? -1 : own.tabindex;
+      },
+      onClick: (event) => {
+        callHandler(own.onClick, event);
+        const eventKey = key();
+        if (eventKey != null && !event.cancelBubble) select?.(eventKey, event);
+      },
+      onKeyDown: (event) => callHandler(own.onKeyDown, event),
+    },
+    tag,
   );
+  // A link that goes somewhere is a link, not a button.
+  const isLink = () => tag() === "a" && !isTrivialHref(own.href);
+
+  const rest = omit(own, "as", "bsPrefix", "class", "active", "eventKey", "id", ...PRESSABLE_KEYS);
 
   return (
-    <Dynamic
-      component={local.as}
-      {...props}
-      {...(navItemProps as any)}
-      class={classNames(
-        local.class,
-        bsPrefix,
-        props.disabled && "disabled",
-        meta.isActive && "active",
-      )}
+    <Tag
+      {...rest}
+      {...pressable}
+      {...{[EVENT_KEY_ATTRIBUTE]: key() ?? undefined}}
+      id={tabId() ?? own.id}
+      role={isLink() ? role() : pressable.role}
+      aria-controls={paneId()}
+      aria-selected={isTab() ? (isActive() ? "true" : "false") : undefined}
+      class={[own.class, prefix(), {active: isActive(), disabled: !!own.disabled}]}
     />
   );
-};
-
-export default NavLink;
+}

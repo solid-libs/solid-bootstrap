@@ -1,17 +1,5 @@
 {
-  "compilerOptions": {
-    "allowSyntheticDefaultImports": true,
-    "declaration": true,
-    "target": "esnext",
-    "module": "esnext",
-    "moduleResolution": "node",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "skipLibCheck": true,
-    "strict": true,
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js",
-    "outDir": "./dist/esm",
-    "types": ["@types/node"]
-  },
-  "include": ["./src"]
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {"noEmit": true, "types": ["vite/client", "node"]},
+  "include": ["src", "test", "*.ts"]
 }

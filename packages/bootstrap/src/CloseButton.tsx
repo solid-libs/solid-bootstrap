@@ -1,28 +1,24 @@
-// ported from https://github.com/react-bootstrap/react-bootstrap/blob/f11723114d532cfce840417834a73733a8436414/src/CloseButton.tsx
+import {omit} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import type {LiteralUnion} from "./types.js";
 
-import {JSX, mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
-
-export type CloseButtonVariant = "white";
+export type CloseButtonVariant = LiteralUnion<"white">;
 
 export interface CloseButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: JSX.Ref<HTMLButtonElement>;
+  /** Omit for the default dark icon. */
   variant?: CloseButtonVariant;
 }
 
-const defaultProps = {
-  "aria-label": "Close",
-};
-
-const CloseButton = (p: CloseButtonProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), ["class", "variant"]);
+export function CloseButton(props: CloseButtonProps) {
+  const rest = omit(props, "variant", "class", "aria-label");
 
   return (
     <button
       type="button"
-      class={classNames("btn-close", local.variant && `btn-close-${local.variant}`, local.class)}
-      {...props}
+      {...rest}
+      aria-label={props["aria-label"] ?? "Close"}
+      class={["btn-close", props.variant && `btn-close-${props.variant}`, props.class]}
     />
   );
-};
-
-export default CloseButton;
+}

@@ -1,52 +1,43 @@
-// ported from https://github.com/react-bootstrap/react-bootstrap/blob/f11723114d532cfce840417834a73733a8436414/src/ThemeProvider.tsx
-
-import {createContext, createMemo, JSX, useContext} from "solid-js";
+import {createContext, useContext} from "solid-js";
+import type {Element} from "./types.js";
 
 export const DEFAULT_BREAKPOINTS = ["xxl", "xl", "lg", "md", "sm", "xs"];
+export const DEFAULT_MIN_BREAKPOINT = "xs";
 
-export interface ThemeContextValue {
-  prefixes: Record<string, string>;
-  breakpoints: string[];
-  dir?: string;
+export interface ThemeProviderProps {
+  /** Replacements for Bootstrap's class names, such as `{btn: "my-btn"}`. */
+  prefixes?: Record<string, string>;
+  /** Breakpoint names, largest first, for a customised Bootstrap build. */
+  breakpoints?: string[];
+  minBreakpoint?: string;
+  /** Text direction. Use `rtl` with Bootstrap's RTL stylesheet. */
+  dir?: "ltr" | "rtl";
+  children?: Element;
 }
 
-export interface ThemeProviderProps extends Partial<ThemeContextValue> {
-  children: JSX.Element;
+const ThemeContext = createContext<Omit<ThemeProviderProps, "children">>({});
+
+export function ThemeProvider(props: ThemeProviderProps) {
+  return <ThemeContext value={props}>{props.children}</ThemeContext>;
 }
 
-const ThemeContext = createContext<ThemeContextValue>({
-  prefixes: {},
-  breakpoints: DEFAULT_BREAKPOINTS,
-});
-
-function ThemeProvider({
-  prefixes = {},
-  breakpoints = DEFAULT_BREAKPOINTS,
-  dir,
-  children,
-}: ThemeProviderProps) {
-  const contextValue = createMemo(() => ({
-    prefixes: {...prefixes},
-    breakpoints,
-    dir,
-  }));
-
-  return <ThemeContext.Provider value={contextValue()}>{children}</ThemeContext.Provider>;
-}
-
-export function useBootstrapPrefix(prefix: string | undefined, defaultPrefix: string): string {
-  const themeContext = useContext(ThemeContext);
-  return prefix || themeContext.prefixes[defaultPrefix] || defaultPrefix;
+/** The class name for a component: its `bsPrefix`, then the theme's, then Bootstrap's. */
+export function useBootstrapPrefix(prefix: () => string | undefined, defaultPrefix: string) {
+  const theme = useContext(ThemeContext);
+  return () => prefix() || theme.prefixes?.[defaultPrefix] || defaultPrefix;
 }
 
 export function useBootstrapBreakpoints() {
-  const ctx = useContext(ThemeContext);
-  return () => ctx.breakpoints;
+  const theme = useContext(ThemeContext);
+  return () => theme.breakpoints ?? DEFAULT_BREAKPOINTS;
+}
+
+export function useBootstrapMinBreakpoint() {
+  const theme = useContext(ThemeContext);
+  return () => theme.minBreakpoint ?? DEFAULT_MIN_BREAKPOINT;
 }
 
 export function useIsRTL() {
-  const ctx = useContext(ThemeContext);
-  return () => ctx.dir === "rtl";
+  const theme = useContext(ThemeContext);
+  return () => theme.dir === "rtl";
 }
-
-export default ThemeProvider;

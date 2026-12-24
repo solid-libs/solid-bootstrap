@@ -1,70 +1,84 @@
-import {JSX, mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
-import {EventKey, SelectableContext, TabContext, useTabPanel} from "solid-bootstrap-core";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import Fade from "./Fade";
-import {getTabTransitionComponent} from "./getTabTransitionComponent";
-import {BsPrefixProps, BsPrefixRefForwardingComponent, TransitionType} from "./helpers";
-import {Dynamic} from "solid-js/web";
-import {TransitionCallbacks} from "solid-react-transition";
+import {createSignal, omit, Show, useContext} from "solid-js";
+import {dynamic, type JSX, type ValidComponent} from "@solidjs/web";
+import {clearOnUnmount, createTransition} from "./internal/createTransition.js";
+import {SelectableContext, TabContext, toEventKey} from "./NavContext.js";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, EventKey, PolymorphicProps, TransitionCallbacks} from "./types.js";
 
-export interface TabPaneProps
-  extends TransitionCallbacks,
-    BsPrefixProps,
-    JSX.HTMLAttributes<HTMLDivElement> {
+export interface TabPaneOwnProps extends BsProps, TransitionCallbacks {
   eventKey?: EventKey;
+  /** Overrides whether the surrounding container considers this pane active. */
   active?: boolean;
-  transition?: TransitionType;
+  transition?: boolean;
   mountOnEnter?: boolean;
   unmountOnExit?: boolean;
+  ref?: JSX.Ref<HTMLElement>;
 }
 
-const defaultProps: Partial<TabPaneProps> = {};
+export type TabPaneProps<T extends ValidComponent = "div"> = PolymorphicProps<T, TabPaneOwnProps>;
 
-const TabPane: BsPrefixRefForwardingComponent<"div", TabPaneProps> = (p: TabPaneProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), ["bsPrefix", "transition"]);
-  const [panelProps, meta] = useTabPanel(
-    mergeProps(props, {
-      get transition() {
-        return getTabTransitionComponent(local.transition);
-      },
-    }),
-  );
-  const [panelLocal, rest] = splitProps(panelProps, [
+export function TabPane<T extends ValidComponent = "div">(props: TabPaneProps<T>) {
+  const own = props as TabPaneProps<ValidComponent>;
+  const prefix = useBootstrapPrefix(() => own.bsPrefix, "tab-pane");
+  const tabs = useContext(TabContext);
+  const Tag = dynamic<ValidComponent>(() => own.as ?? "div");
+  const [node, setNode] = createSignal<HTMLElement>();
+
+  const key = () => toEventKey(own.eventKey);
+  const isActive = () => own.active ?? (tabs != null && key() != null && tabs.activeKey === key());
+  const animated = () => own.transition ?? tabs?.transition ?? true;
+  const ids = () => {
+    const eventKey = key();
+    if (!tabs || eventKey == null) return {};
+    return {id: tabs.paneId(eventKey), "aria-labelledby": tabs.tabId(eventKey)};
+  };
+
+  const transition = createTransition({
+    in: isActive,
+    node,
+    mountOnEnter: () => own.mountOnEnter ?? tabs?.mountOnEnter,
+    unmountOnExit: () => own.unmountOnExit ?? tabs?.unmountOnExit,
+    callbacks: own,
+  });
+  clearOnUnmount(transition.mounted, () => setNode(undefined));
+
+  const rest = omit(
+    own,
     "as",
+    "bsPrefix",
     "class",
+    "ref",
+    "eventKey",
+    "active",
+    "transition",
     "mountOnEnter",
     "unmountOnExit",
-  ]);
-  const prefix = useBootstrapPrefix(local.bsPrefix, "tab-pane");
-  const Transition = meta.transition || Fade;
-
-  // We provide an empty the TabContext so `<Nav>`s in `<TabPanel>`s don't
-  // conflict with the top level one.
-  return (
-    <TabContext.Provider value={null}>
-      <SelectableContext.Provider value={null}>
-        <Transition
-          in={meta.isActive}
-          onEnter={meta.onEnter}
-          onEntering={meta.onEntering}
-          onEntered={meta.onEntered}
-          onExit={meta.onExit}
-          onExiting={meta.onExiting}
-          onExited={meta.onExited}
-          mountOnEnter={meta.mountOnEnter}
-          unmountOnExit={meta.unmountOnExit}
-        >
-          <Dynamic
-            component={panelLocal.as ?? "div"}
-            {...rest}
-            ref={props.ref}
-            class={classNames(panelLocal.class, prefix, meta.isActive && "active")}
-          />
-        </Transition>
-      </SelectableContext.Provider>
-    </TabContext.Provider>
+    "onEnter",
+    "onEntering",
+    "onEntered",
+    "onExit",
+    "onExiting",
+    "onExited",
   );
-};
 
-export default TabPane;
+  return (
+    // Tabs and navs inside the pane are separate from this one.
+    <TabContext value={null}>
+      <SelectableContext value={null}>
+        <Show when={transition.mounted()}>
+          <Tag
+            role="tabpanel"
+            {...rest}
+            {...ids()}
+            ref={[setNode, own.ref]}
+            class={[
+              own.class,
+              prefix(),
+              {active: isActive(), fade: animated(), show: animated() && transition.shown()},
+            ]}
+          />
+        </Show>
+      </SelectableContext>
+    </TabContext>
+  );
+}

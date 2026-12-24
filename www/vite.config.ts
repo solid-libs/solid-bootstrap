@@ -1,30 +1,17 @@
+import {fileURLToPath} from "node:url";
+import solid from "@solidjs/vite-plugin";
 import {defineConfig} from "vite";
-import solid from "vite-plugin-solid";
-import mdx from "@mdx-js/rollup";
-import rehypeHighlight from "rehype-highlight";
 
-export default defineConfig({
-  base: "/solid-bootstrap/",
-  plugins: [
-    {
-      ...mdx({
-        jsx: true,
-        jsxImportSource: "solid-js",
-        providerImportSource: "solid-mdx",
-        rehypePlugins: [rehypeHighlight],
-      }),
-      enforce: "pre",
-    },
-    solid({extensions: [".md", ".mdx"]}),
-  ],
-  build: {
-    target: "esnext",
-    polyfillDynamicImport: false,
-    outDir: "dist",
+// In development the library's source is used directly, so there is nothing to rebuild. The
+// production build uses the built package, which checks its `exports`.
+export default defineConfig(({command}) => ({
+  plugins: [solid()],
+  resolve: {
+    alias: [
+      command === "serve" && {
+        find: "solid-bootstrap",
+        replacement: fileURLToPath(new URL("../packages/bootstrap/src", import.meta.url)),
+      },
+    ].filter((alias) => !!alias),
   },
-  server: {
-    fs: {
-      allow: [".."],
-    },
-  },
-});
+}));

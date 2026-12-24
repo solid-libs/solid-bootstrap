@@ -1,6 +1,6 @@
 {
   "bracketSpacing": false,
-  "endOfLine": "crlf",
+  "endOfLine": "auto",
   "printWidth": 100,
   "tabWidth": 2,
   "trailingComma": "all"

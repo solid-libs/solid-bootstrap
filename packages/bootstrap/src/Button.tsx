@@ -1,58 +1,42 @@
-import {mergeProps, splitProps} from "solid-js";
-import classNames from "./classnames";
-import {useButtonProps, ButtonProps as BaseButtonProps} from "solid-bootstrap-core";
-import {useBootstrapPrefix} from "./ThemeProvider";
-import {BsPrefixProps, BsPrefixRefForwardingComponent} from "./helpers";
-import {ButtonVariant} from "./types";
-import {Dynamic} from "solid-js/web";
+import {omit} from "solid-js";
+import {dynamic, type ValidComponent} from "@solidjs/web";
+import {createPressable, PRESSABLE_KEYS, type PressableProps} from "./internal/createPressable.js";
+import {useBootstrapPrefix} from "./ThemeProvider.jsx";
+import type {BsProps, ButtonVariant, PolymorphicProps} from "./types.js";
 
-export interface ButtonProps extends BaseButtonProps, Omit<BsPrefixProps, "as"> {
-  active?: boolean;
+export interface ButtonOwnProps extends BsProps {
+  /** Defaults to `primary`. Pass an empty string for no variant class. */
   variant?: ButtonVariant;
   size?: "sm" | "lg";
+  /** Shows the button as pressed. */
+  active?: boolean;
+  disabled?: boolean;
+  /** Renders an `<a>` styled as a button. */
+  href?: string;
 }
 
-export type CommonButtonProps = "href" | "size" | "variant" | "disabled";
+export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<T, ButtonOwnProps>;
 
-const defaultProps: Partial<ButtonProps> = {
-  variant: "primary",
-  active: false,
-  disabled: false,
-};
+export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>) {
+  const own = props as ButtonOwnProps & PressableProps & {as?: ValidComponent};
+  const prefix = useBootstrapPrefix(() => own.bsPrefix, "btn");
+  const tag = () => own.as ?? (own.href != null ? "a" : "button");
+  const Tag = dynamic<ValidComponent>(tag);
+  const pressable = createPressable(own, tag);
 
-const Button: BsPrefixRefForwardingComponent<"button", ButtonProps> = (p: ButtonProps) => {
-  const [local, props] = splitProps(mergeProps(defaultProps, p), [
-    "as",
-    "bsPrefix",
-    "children",
-    "variant",
-    "size",
-    "active",
-    "class",
-  ]);
-  const prefix = useBootstrapPrefix(local.bsPrefix, "btn");
-  const [buttonProps, {tagName}] = useButtonProps({
-    tagName: local.as,
-    ...props,
-  });
+  const rest = omit(own, "as", "bsPrefix", "variant", "size", "active", "class", ...PRESSABLE_KEYS);
 
   return (
-    <Dynamic
-      component={tagName}
-      {...buttonProps}
-      {...props}
-      class={classNames(
-        local.class,
-        prefix,
-        local.active && "active",
-        local.variant && `${prefix}-${local.variant}`,
-        local.size && `${prefix}-${local.size}`,
-        props.href && props.disabled && "disabled",
-      )}
-    >
-      {local.children}
-    </Dynamic>
+    <Tag
+      {...rest}
+      {...pressable}
+      class={[
+        own.class,
+        prefix(),
+        own.variant !== "" && `${prefix()}-${own.variant ?? "primary"}`,
+        own.size && `${prefix()}-${own.size}`,
+        {active: !!own.active, disabled: !!own.disabled && tag() !== "button"},
+      ]}
+    />
   );
-};
-
-export default Button;
+}
