@@ -1,6 +1,24 @@
 import {createSignal} from "solid-js";
 import {
+  Alert,
+  Breadcrumb,
   Button,
+  Card,
+  Col,
+  Form,
+  FloatingLabel,
+  InputGroup,
+  ListGroup,
+  Nav,
+  Pagination,
+  Placeholder,
+  ProgressBar,
+  Ratio,
+  Row,
+  Stack,
+  Table,
+  ToggleButton,
+  ToggleButtonGroup,
   Fade,
   Modal,
   OverlayTrigger,
@@ -66,6 +84,92 @@ export function App() {
       </OverlayTrigger>
       <Button {...spread()}>Spread</Button>
       <Fade in>{(fade) => <p id="fade" class={fade.class} />}</Fade>
+      <Alert id="alert" dismissible>
+        <Alert.Link href="/z">
+          <b>alert</b>
+        </Alert.Link>
+      </Alert>
+      <Breadcrumb listProps={{class: "list"}}>
+        <Breadcrumb.Item href="/x" linkProps={{rel: "help"}}>
+          <i>x</i>
+        </Breadcrumb.Item>
+        <Breadcrumb.Item active>y</Breadcrumb.Item>
+      </Breadcrumb>
+      <Row>
+        <Col {...{sm: 6, lg: {span: 4, offset: 1}}}>col</Col>
+      </Row>
+      <Stack gap={{md: 2}}>
+        <Placeholder xs={6} />
+        <Ratio aspectRatio={50}>
+          <div />
+        </Ratio>
+      </Stack>
+      <Card body>card</Card>
+      <Card>
+        <Card.Header>
+          <Nav variant="tabs">
+            <Nav.Link href="/y">y</Nav.Link>
+          </Nav>
+        </Card.Header>
+      </Card>
+      <ListGroup defaultActiveKey="1">
+        <ListGroup.Item action eventKey="1">
+          one
+        </ListGroup.Item>
+        <ListGroup.Item action eventKey="2" id="item-2">
+          two
+        </ListGroup.Item>
+      </ListGroup>
+      <Pagination>
+        <Pagination.Prev />
+        <Pagination.Item active>{1}</Pagination.Item>
+        <Pagination.Item>
+          <i>2</i>
+        </Pagination.Item>
+        <Pagination.Next disabled />
+      </Pagination>
+      <ProgressBar now={40} label="40%" />
+      <ProgressBar>
+        <ProgressBar now={10} />
+        <ProgressBar now={20} style={{"min-width": "10px"}} />
+      </ProgressBar>
+      <Table responsive>
+        <tbody>
+          <tr>
+            <td>cell</td>
+          </tr>
+        </tbody>
+      </Table>
+      <ToggleButtonGroup defaultValue="a">
+        <ToggleButton value="a">Radio a</ToggleButton>
+        <ToggleButton value="b">Radio b</ToggleButton>
+      </ToggleButtonGroup>
+      <Form onSubmit={(event) => event.preventDefault()}>
+        <Form.Group controlId="email">
+          <Form.Label>Email</Form.Label>
+          <Form.Control type="email" defaultValue="a@example.com" isInvalid={show()} />
+          <Form.Control.Feedback type="invalid">bad</Form.Control.Feedback>
+        </Form.Group>
+        <Form.Label column sm={2}>
+          Column
+        </Form.Label>
+        <FloatingLabel label="Floating">
+          <Form.Select value="2" id={undefined}>
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </Form.Select>
+        </FloatingLabel>
+        <Form.Check label="Check me" feedback="ok" />
+        <Form.Check type="radio">
+          <Form.Check.Input type="radio" />
+          <Form.Check.Label>Custom</Form.Check.Label>
+        </Form.Check>
+        <Form.Switch label={<b>Switch</b>} />
+        <InputGroup>
+          <InputGroup.Checkbox aria-label="addon" />
+          <Form.Control aria-label="grouped" as="textarea" />
+        </InputGroup>
+      </Form>
       <footer id="end">end</footer>
     </main>
   );

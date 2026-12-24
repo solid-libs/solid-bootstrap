@@ -27,6 +27,9 @@ Solid 2 is not Solid 1 or React. Read these first, from `node_modules`, so they 
 - Effects read everything in the compute function. If a value should not cause a re-run, use `createLatest`.
 - Render `as` with `dynamic(() => props.as ?? "div")`, without its `static` option: that breaks hydration for spread
   props.
+- Do not write conditional spreads, `{...(test() ? a : b)}`, on an element that has children: elements among them fail
+  to hydrate. Set each attribute conditionally instead.
+- Components that only choose classes use `createStyledComponent`. Parents pass state to children through context.
 - Effects' compute functions and memos also run on the server. Do not touch DOM globals in them.
 - Tests fail on any console warning. Fix the cause; do not add `untrack` or silence it.
 - New components need a browser test, and a place in `test/hydration/app/App.tsx` if they have ids or render

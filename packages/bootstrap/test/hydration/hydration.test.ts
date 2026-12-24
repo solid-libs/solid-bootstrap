@@ -78,13 +78,28 @@ test.each(names)("%s", async (name) => {
     await tab.waitForSelector(".initial.show");
     await tab.click("#open");
     await tab.waitForSelector(".modal.show >> text=body");
-    await tab.click(".btn-close");
+    await tab.click(".modal .btn-close");
     await tab.waitForSelector(".modal >> text=body", {state: "detached"});
 
     await tab.click("role=tab[name=B] >> nth=0");
     await tab.waitForSelector("text=pane b");
     await tab.click("#lazy >> text=B");
     await tab.waitForSelector("text=lazy b");
+
+    // Everything below works by label, so it also checks that generated ids survive hydration.
+    await tab.click("label:text('Check me')");
+    expect(await tab.isChecked("label:text('Check me') >> xpath=../input")).toBe(true);
+    await tab.click("text=Switch");
+    expect(await tab.isChecked(".form-switch input")).toBe(true);
+    await tab.click("text=Radio b");
+    expect(await tab.isChecked("input[value=b]")).toBe(true);
+    expect(await tab.isChecked("input[value=a]")).toBe(false);
+    expect(await tab.getByLabel("Floating").inputValue()).toBe("2");
+    expect(await tab.getByLabel("Email").inputValue()).toBe("a@example.com");
+    await tab.click("#item-2");
+    await tab.waitForSelector("#item-2.active");
+    await tab.click("#alert .btn-close");
+    await tab.waitForSelector("#alert", {state: "detached"});
 
     await tab.hover("#hover");
     await tab.waitForSelector("#tip.show");

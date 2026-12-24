@@ -58,7 +58,7 @@ Internal helpers, each with its own tests:
 - `createTransition`: mount, enter, exit, unmount, using `element.getAnimations()` instead of timeouts.
 - `createModalLayer`: Tab containment, focus restore, scroll lock, Escape and stacking, for Modal and Offcanvas.
 - `createFloating`: shared by Tooltip, Popover, Overlay and Dropdown.
-- Selection and arrow keys live in `Nav`. Phase 3 can extract them for ListGroup and Dropdown.
+- Selection and arrow keys live in `createNav` and are shared with ListGroup. Phase 3 can use them for Dropdown.
 - `createBsComponent`: the many components that only add a class.
 
 Rules:
@@ -87,7 +87,7 @@ Each phase ends with lint, types and all tests passing.
    `CLAUDE.md`, CI, the internal helpers and a minimal `www` for trying components.
    _Done when_ Button, Modal, Tabs and OverlayTrigger work end to end, including SSR, hydration and a date
    picker inside a modal.
-2. **Simple components.** Layout, Card, Alert, Badge, Table, Pagination, Spinner, Progress, forms and similar,
+2. **Simple components.** (Done on the `solid2` branch.) Layout, Card, Alert, Badge, Table, Pagination, Spinner, Progress, forms and similar,
    including `Ratio` and `ToggleButtonGroup`, which v1 lacks.
 3. **Interactive components.** Collapse, Accordion, Navbar, Dropdown, Toast, Offcanvas and
    Carousel.
@@ -118,13 +118,15 @@ A throwaway Solid 2.0.6 project, run in Chrome 159:
 | MDX                                                                     | Works with a 5-line shim; `solid-mdx` supports only Solid 1                                     |
 | `tsc` library output                                                    | Emits JSX and types                                                                             |
 
-## What phase 1 checked
+## What phases 1 and 2 checked
 
 All in current Chromium, Firefox and WebKit, on Windows:
 
 - Button, Modal, Tabs and OverlayTrigger work, and a server-rendered page with all of them hydrates.
 - In a modal: flatpickr, a native date input, tooltips and popovers work. Escape closes an open picker or popover first.
 - Nested modals close one at a time.
+- Every layout, content and form component renders the classes Bootstrap expects, and works in the hydrated page.
+- Labels work with generated ids, and controlled toggle buttons stay correct when the parent refuses a change.
 
 Not checked yet: dropdowns in a modal (phase 3 adds Dropdown), other date pickers, right-to-left layout beyond class
 names, real Safari on macOS and iOS, screen readers, and the CI workflow, which has not run.
