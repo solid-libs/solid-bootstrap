@@ -21,7 +21,7 @@
   max-width: 52rem;
 }
 
-.site-article h2 {
+.site-article > h2 {
   margin-top: 2.5rem;
 }
 
@@ -55,8 +55,9 @@
   }
 }
 
-.example > :not(pre) {
-  margin: 1.25rem;
+/* A box of its own: a margin on the example would push a full-width one over the border. */
+.example-preview {
+  padding: 1.25rem;
 }
 
 .example > pre {

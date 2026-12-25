@@ -99,19 +99,37 @@ describe("in a browser", () => {
           .map((element) => element.id)
           .filter((id, index, all) => all.indexOf(id) !== index),
         emptyExamples: [...document.querySelectorAll<HTMLElement>("[data-example]")]
-          .filter((example) => !example.querySelector("pre") || example.children.length < 2)
+          .filter(
+            (example) =>
+              !example.querySelector("pre") || !example.querySelector(".example-preview > *"),
+          )
           .map((example) => example.dataset.example),
+        overflowing: [...document.querySelectorAll<HTMLElement>("[data-example]")]
+          .filter((example) => example.scrollWidth > example.clientWidth)
+          .map((example) => example.dataset.example),
+        // The site's own styles, which must not change how an example looks.
+        restyled: [...document.styleSheets]
+          .flatMap((sheet) => [...sheet.cssRules])
+          .flatMap((rule) => (rule instanceof CSSStyleRule ? [rule.selectorText] : []))
+          .filter((selector) => selector.includes(".site-"))
+          .filter((selector) =>
+            [...document.querySelectorAll(".example-preview *")].some((part) =>
+              part.matches(selector),
+            ),
+          ),
         links: [...document.querySelectorAll<HTMLAnchorElement>("article a[link]")].map((link) =>
           link.pathname.slice(1),
         ),
       }));
       expect(found.duplicateIds).toEqual([]);
       expect(found.emptyExamples).toEqual([]);
+      expect(found.overflowing).toEqual([]);
+      expect(found.restyled).toEqual([]);
       for (const link of found.links) expect(pages.map((other) => other.path)).toContain(link);
 
       // Press the first two buttons of every example, to open what it opens, and close it again.
       for (const example of await page.locator("[data-example]").all()) {
-        const buttons = example.locator(":scope > :not(pre)").locator("button:visible:enabled");
+        const buttons = example.locator(".example-preview").locator("button:visible:enabled");
         const count = Math.min(await buttons.count(), 2);
         for (let index = 0; index < count; index += 1) {
           const button = buttons.nth(index);

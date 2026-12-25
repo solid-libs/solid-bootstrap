@@ -7,7 +7,7 @@ const folder = fileURLToPath(new URL("../src/examples/", import.meta.url));
 interface Node {
   type: string;
   name?: string;
-  attributes?: {name: string; value: string}[];
+  attributes?: {type: string; name: string; value: string}[];
   children?: Node[];
   [key: string]: unknown;
 }
@@ -26,7 +26,12 @@ export function remarkExamples() {
       const component = `Example_${name.replace(/\W/g, "_")}`;
       imports.push(importDefault(component, `/src/examples/${name}.tsx`));
       node.children = [
-        {type: "mdxJsxFlowElement", name: component, attributes: [], children: []},
+        {
+          type: "mdxJsxFlowElement",
+          name: "div",
+          attributes: [{type: "mdxJsxAttribute", name: "class", value: "example-preview"}],
+          children: [{type: "mdxJsxFlowElement", name: component, attributes: [], children: []}],
+        },
         {type: "code", lang: "tsx", value: readFileSync(`${folder}${name}.tsx`, "utf8").trim()},
       ];
     }
