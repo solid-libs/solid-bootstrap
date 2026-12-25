@@ -1,0 +1,1 @@
+import{U as e}from"./index-D1yxp6m1.js";var t=e({as:`span`,prefix:`badge`,own:[`bg`,`pill`],class:({bg:e=`primary`,pill:t},n)=>[n,t&&`rounded-pill`,e&&`text-bg-${e}`]});export{t};

@@ -1,0 +1,1 @@
+import{lt as e,ot as t,xt as n}from"./index-D1yxp6m1.js";var r=new Map;function i(e,i){return n(typeof e==`string`?function(e){let n=r.get(e);return n||(n=t(()=>e),r.set(e,n)),n}(e):e,i)}var a=t=>e(()=>t.children);export{i as n,a as t};

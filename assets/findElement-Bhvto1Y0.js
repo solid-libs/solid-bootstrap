@@ -1,0 +1,1 @@
+var e=e=>typeof HTMLElement>`u`?void 0:e.find(e=>e instanceof HTMLElement);export{e as t};

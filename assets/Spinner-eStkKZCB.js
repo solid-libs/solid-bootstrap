@@ -1,0 +1,1 @@
+import{U as e}from"./index-D1yxp6m1.js";var t=e({as:`div`,prefix:`spinner`,own:[`animation`,`size`,`variant`],class:({animation:e=`border`,size:t,variant:n},r)=>[`${r}-${e}`,t&&`${r}-${e}-${t}`,n&&`text-${n}`]});export{t};
