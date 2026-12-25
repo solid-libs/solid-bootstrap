@@ -12,7 +12,11 @@ export function createControllable<T, A extends unknown[] = []>(
 ) {
   // Boxed, so that a function value is not mistaken for an updater. The default is read once by design.
   const [inner, setInner] = createSignal({value: untrack(defaultValue)});
-  const current = () => value() ?? inner().value;
+  // `null` is a controlled value meaning "none", so only `undefined` falls through.
+  const current = () => {
+    const controlled = value();
+    return controlled === undefined ? inner().value : controlled;
+  };
   const set = (next: T, ...args: A) => {
     if (value() === undefined) setInner({value: next});
     onChange()?.(next, ...args);

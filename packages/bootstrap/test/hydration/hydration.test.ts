@@ -61,9 +61,12 @@ test.each(names)("%s", async (name) => {
     const tab = await browser.newPage();
     const problems: string[] = [];
     tab.on("console", (message) => {
-      // The page has no dev socket, which Vite's own client complains about.
-      const fromVite = /websocket|\[vite\]|to Vite server/i.test(message.text());
-      if (["warning", "error"].includes(message.type()) && !fromVite) problems.push(message.text());
+      // The page has no dev socket, which Vite's own client and the browser complain about. Firefox
+      // also remarks on any page that positions something while scrolling, as Floating UI does.
+      const expected = /websocket|\[vite\]|to Vite server|ws:\/\/|scroll-linked/i;
+      if (["warning", "error"].includes(message.type()) && !expected.test(message.text())) {
+        problems.push(message.text());
+      }
     });
     tab.on("pageerror", (error) => {
       if (!/websocket/i.test(String(error))) problems.push(String(error));
@@ -78,6 +81,10 @@ test.each(names)("%s", async (name) => {
     await tab.waitForSelector(".initial.show");
     await tab.click("#open");
     await tab.waitForSelector(".modal.show >> text=body");
+    await tab.waitForSelector("#canvas.show");
+    await tab.waitForSelector("#toast", {state: "detached"});
+    await tab.waitForSelector("#late-toast.show:not(.showing)");
+    await tab.waitForSelector("#collapse.collapse:not(.show)", {state: "attached"});
     await tab.click(".modal .btn-close");
     await tab.waitForSelector(".modal >> text=body", {state: "detached"});
 
@@ -85,6 +92,22 @@ test.each(names)("%s", async (name) => {
     await tab.waitForSelector("text=pane b");
     await tab.click("#lazy >> text=B");
     await tab.waitForSelector("text=lazy b");
+
+    await tab.click("#item-b .accordion-button");
+    await tab.waitForSelector("#item-b .collapse.show >> text=second body");
+    await tab.waitForSelector("#item-a .collapse:not(.show)", {state: "attached"});
+    await tab.click(".dd-toggle");
+    const labelledBy = await tab.getAttribute(".dd-menu.show", "aria-labelledby");
+    expect(labelledBy).toBe(await tab.getAttribute(".dd-toggle", "id"));
+    await tab.click(".dd-menu a");
+    await tab.waitForSelector(".dd-menu", {state: "hidden"});
+    await tab.click("#more");
+    await tab.click("[href='#y']");
+    await tab.click("#canvas-toggler");
+    await tab.click("#nav-canvas.show .btn-close");
+    await tab.waitForSelector("#nav-canvas", {state: "hidden"});
+    await tab.click("#carousel .carousel-control-next");
+    await tab.waitForSelector("#carousel .active >> text=slide two");
 
     // Everything below works by label, so it also checks that generated ids survive hydration.
     await tab.click("label:text('Check me')");

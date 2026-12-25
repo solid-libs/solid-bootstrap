@@ -19,8 +19,8 @@ export function transitionsEnded(nodes: readonly (Element | null | undefined)[])
 
 export interface TransitionOptions {
   in: () => boolean | undefined;
-  /** The element passed to callbacks. Nothing runs until it exists. */
-  node: () => HTMLElement | undefined;
+  /** The element passed to callbacks. Nothing runs until it exists. Or pass it to `attach`. */
+  node?: () => HTMLElement | undefined;
   /** Other elements whose CSS transitions are part of this one. */
   alsoAnimated?: () => (Element | null | undefined)[];
   /** Play the enter transition when first rendered with `in`. */
@@ -30,7 +30,7 @@ export interface TransitionOptions {
   callbacks: TransitionCallbacks;
 }
 
-type Phase = "exited" | "entering" | "entered" | "exiting";
+export type Phase = "exited" | "entering" | "entered" | "exiting";
 
 /**
  * Drives a Bootstrap show/hide transition. `mounted` says whether to render the element and `shown`
@@ -61,39 +61,56 @@ export function createTransition(options: TransitionOptions) {
     return {onEnter, onEntering, onEntered, onExit, onExiting, onExited};
   });
 
-  createEffect(
-    () => [wanted(), options.node()] as const,
-    ([enter, node]) => {
-      const first = appearing;
-      if (node || !enter) appearing = false;
-      const settled = enter ? "entered" : "exited";
-      if (!node || current === settled) return;
+  const attach = (getNode: () => HTMLElement | undefined) => {
+    createEffect(
+      () => [wanted(), getNode()] as const,
+      ([enter, node]) => {
+        const first = appearing;
+        if (node || !enter) appearing = false;
+        const settled = enter ? "entered" : "exited";
+        if (!node || current === settled) return;
 
-      let live = true;
-      if (enter) latestCallbacks().onEnter?.(node, first);
-      else latestCallbacks().onExit?.(node);
-      // Make the browser apply the starting styles, or there is nothing to transition from.
-      void node.offsetWidth;
-      enterPhase(enter ? "entering" : "exiting");
-      onFlush(() => {
-        if (!live) return;
-        if (enter) latestCallbacks().onEntering?.(node, first);
-        else latestCallbacks().onExiting?.(node);
-        void transitionsEnded([node, ...(options.alsoAnimated?.() ?? [])]).then(() => {
+        let live = true;
+        if (enter) latestCallbacks().onEnter?.(node, first);
+        else latestCallbacks().onExit?.(node);
+        // After this flush, because the starting state has to be in the page first.
+        onFlush(() => {
           if (!live) return;
-          enterPhase(settled);
-          if (enter) latestCallbacks().onEntered?.(node, first);
-          else latestCallbacks().onExited?.(node);
+          // Make the browser apply the starting styles, or there is nothing to transition from.
+          void node.offsetWidth;
+          enterPhase(enter ? "entering" : "exiting");
+          onFlush(() => {
+            if (!live) return;
+            if (enter) latestCallbacks().onEntering?.(node, first);
+            else latestCallbacks().onExiting?.(node);
+            void transitionsEnded([node, ...(options.alsoAnimated?.() ?? [])]).then(() => {
+              if (!live) return;
+              enterPhase(settled);
+              if (enter) latestCallbacks().onEntered?.(node, first);
+              else latestCallbacks().onExited?.(node);
+            });
+          });
         });
-      });
-      return () => {
-        live = false;
-      };
-    },
-  );
+        return () => {
+          live = false;
+        };
+      },
+    );
+  };
+  if (options.node) attach(options.node);
 
-  return {mounted, shown, wanted};
+  return {mounted, shown, wanted, phase, attach};
 }
+
+/** Callback props that a component with a transition does not pass to its element. */
+export const TRANSITION_KEYS = [
+  "onEnter",
+  "onEntering",
+  "onEntered",
+  "onExit",
+  "onExiting",
+  "onExited",
+] as const;
 
 /**
  * Forgets elements once they are removed. Refs are not called on removal, so without this the next

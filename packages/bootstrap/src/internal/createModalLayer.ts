@@ -1,11 +1,11 @@
-import {createEffect, createMemo} from "solid-js";
+import {createEffect, createMemo, type Accessor} from "solid-js";
 import {createLatest} from "./createLatest.js";
 import {getTabbable, isTopModal, pushLayer} from "./layers.js";
 import {lockScroll} from "./scrollLock.js";
 
 export interface ModalLayerOptions {
-  /** True from the start of the enter transition to the end of the exit transition. */
-  mounted: () => boolean;
+  /** True from the start of the enter transition to the end of the exit transition. Must be a memo. */
+  mounted: Accessor<boolean>;
   /** Whether the modal should be open. */
   wanted: () => boolean;
   node: () => HTMLElement | undefined;

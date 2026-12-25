@@ -147,10 +147,11 @@ describe("OverlayTrigger", () => {
   test("delay, cancelled by leaving", async () => {
     const onToggle = vi.fn();
     setup({delay: {show: 500, hide: 0}, onToggle});
-    await userEvent.hover($("#b"));
+    // Sent directly, because moving the real mouse can take longer than the delay on a busy machine.
+    $("#b").dispatchEvent(new MouseEvent("mouseenter"));
     await wait(30);
     expect(exists(".tooltip")).toBe(false);
-    await userEvent.hover($("#other"));
+    $("#b").dispatchEvent(new MouseEvent("mouseleave"));
     await wait(600);
     expect(onToggle).not.toHaveBeenCalled();
     await userEvent.hover($("#b"));

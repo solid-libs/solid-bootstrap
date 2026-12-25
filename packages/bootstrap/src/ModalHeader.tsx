@@ -7,7 +7,8 @@ import type {BsProps} from "./types.js";
 
 export interface ModalHeaderProps
   extends BsProps, Omit<JSX.HTMLAttributes<HTMLDivElement>, "class"> {
-  /** Shows a button that closes the surrounding modal. */
+  ref?: JSX.Ref<HTMLDivElement>;
+  /** Shows a button that closes the surrounding modal or offcanvas. */
   closeButton?: boolean;
   closeLabel?: string;
   closeVariant?: CloseButtonVariant;
@@ -15,33 +16,38 @@ export interface ModalHeaderProps
   onHide?: () => void;
 }
 
-export function ModalHeader(props: ModalHeaderProps) {
-  const prefix = useBootstrapPrefix(() => props.bsPrefix, "modal-header");
-  const modal = useContext(ModalContext);
-  const rest = omit(
-    props,
-    "bsPrefix",
-    "class",
-    "closeButton",
-    "closeLabel",
-    "closeVariant",
-    "onHide",
-    "children",
-  );
+const createHeader = (defaultPrefix: string) => {
+  return function Header(props: ModalHeaderProps) {
+    const prefix = useBootstrapPrefix(() => props.bsPrefix, defaultPrefix);
+    const modal = useContext(ModalContext);
+    const rest = omit(
+      props,
+      "bsPrefix",
+      "class",
+      "closeButton",
+      "closeLabel",
+      "closeVariant",
+      "onHide",
+      "children",
+    );
 
-  return (
-    <div {...rest} class={[props.class, prefix()]}>
-      {props.children}
-      <Show when={props.closeButton}>
-        <CloseButton
-          aria-label={props.closeLabel}
-          variant={props.closeVariant}
-          onClick={() => {
-            modal?.hide();
-            props.onHide?.();
-          }}
-        />
-      </Show>
-    </div>
-  );
-}
+    return (
+      <div {...rest} class={[props.class, prefix()]}>
+        {props.children}
+        <Show when={props.closeButton}>
+          <CloseButton
+            aria-label={props.closeLabel}
+            variant={props.closeVariant}
+            onClick={() => {
+              modal?.hide();
+              props.onHide?.();
+            }}
+          />
+        </Show>
+      </div>
+    );
+  };
+};
+
+export const ModalHeader = createHeader("modal-header");
+export const OffcanvasHeader = createHeader("offcanvas-header");

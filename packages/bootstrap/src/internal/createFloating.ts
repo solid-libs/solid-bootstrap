@@ -1,4 +1,4 @@
-import {createEffect, createSignal} from "solid-js";
+import {createEffect, createSignal, onFlush} from "solid-js";
 import {
   arrow,
   autoPlacement,
@@ -47,7 +47,8 @@ export function createFloating(options: FloatingOptions) {
   createEffect(
     () => options.node(),
     (node) => {
-      if (!node) setPosition(undefined);
+      // After this flush: an effect must not write what rendering has just read.
+      if (!node) onFlush(() => setPosition(undefined));
     },
   );
 

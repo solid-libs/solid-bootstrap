@@ -25,6 +25,8 @@ Solid 2 is not Solid 1 or React. Read these first, from `node_modules`, so they 
 - Prop defaults are `props.x ?? value`. In `merge`, an explicit `undefined` wins.
 - Read a JSX prop such as `title` or `children` once, through `children()`. Each read creates new elements.
 - Effects read everything in the compute function. If a value should not cause a re-run, use `createLatest`.
+- An effect must not write a signal it reads, directly or through another effect. For a transition, write the next phase in
+  `onFlush`, as `createTransition` does.
 - Render `as` with `dynamic(() => props.as ?? "div")`, without its `static` option: that breaks hydration for spread
   props.
 - Do not write conditional spreads, `{...(test() ? a : b)}`, on an element that has children: elements among them fail

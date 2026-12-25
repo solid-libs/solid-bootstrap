@@ -1,6 +1,10 @@
-import type {ComponentProps} from "@solidjs/web";
+import {createContext} from "solid-js";
+import type {ComponentProps, ValidComponent} from "@solidjs/web";
 import {FormCheckInput, type FormCheckInputProps} from "./FormControl.jsx";
 import {createBsComponent, createStyledComponent} from "./internal/createBsComponent.jsx";
+
+/** A Dropdown in an input group has no element of its own, which would break the joined borders. */
+export const InputGroupContext = createContext(false);
 
 export interface InputGroupOwnProps {
   size?: "sm" | "lg";
@@ -16,17 +20,30 @@ const createAddon = (type: "checkbox" | "radio") => (props: Omit<FormCheckInputP
   </InputGroupText>
 );
 
-export const InputGroup = Object.assign(
-  createStyledComponent<InputGroupOwnProps, "div">({
-    as: "div",
-    prefix: "input-group",
-    own: ["size", "hasValidation"],
-    class: ({size, hasValidation}, prefix) => [
-      prefix,
-      size && `${prefix}-${size}`,
-      {"has-validation": !!hasValidation},
-    ],
-  }),
-  {Text: InputGroupText, Checkbox: createAddon("checkbox"), Radio: createAddon("radio")},
-);
-export type InputGroupProps = ComponentProps<typeof InputGroup<"div">>;
+const InputGroupBox = createStyledComponent<InputGroupOwnProps, "div">({
+  as: "div",
+  prefix: "input-group",
+  own: ["size", "hasValidation"],
+  class: ({size, hasValidation}, prefix) => [
+    prefix,
+    size && `${prefix}-${size}`,
+    {"has-validation": !!hasValidation},
+  ],
+});
+
+function InputGroupRoot<T extends ValidComponent = "div">(
+  props: ComponentProps<typeof InputGroupBox<T>>,
+) {
+  return (
+    <InputGroupContext value={true}>
+      <InputGroupBox {...props} />
+    </InputGroupContext>
+  );
+}
+
+export const InputGroup = Object.assign(InputGroupRoot, {
+  Text: InputGroupText,
+  Checkbox: createAddon("checkbox"),
+  Radio: createAddon("radio"),
+});
+export type InputGroupProps = ComponentProps<typeof InputGroupRoot<"div">>;

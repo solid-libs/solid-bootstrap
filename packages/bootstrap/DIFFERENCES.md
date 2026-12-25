@@ -13,6 +13,13 @@ Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components th
 - `null` is not accepted for `variant` or `bg`. For no variant class, pass `""`.
 - There are no console warnings about conflicting props.
 
+## Accordion and Collapse
+
+- `Collapse` works on its child's DOM element, like `Fade` below. `getDimensionValue` is gone, `dimension` is `height`
+  or `width`, and `aria-expanded` is not added to the child: it belongs on the toggle.
+- An accordion button gets `aria-controls`. If you give `Accordion.Collapse` its own `id`, pass it to the button too.
+- `onSelect` receives keys as strings. `activeKey={null}` means controlled with nothing open.
+
 ## Alert and ProgressBar
 
 - `Alert` also takes the `onEnter` to `onExited` callbacks.
@@ -22,6 +29,24 @@ Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components th
 
 - For a link with other attributes, such as `target`, TypeScript needs `as="a"` as well as `href`.
 - A disabled link has no `href`, and its `onClick` is not called.
+
+## Carousel
+
+- Items must be `Carousel.Item`s. A component that returns one is fine.
+- `apiRef` receives `{next, prev}`. `ref` is the element.
+- The controls are buttons, not links.
+- In a right-to-left page the timer still goes to the next item. The arrow keys and swipes are mirrored.
+- Only a mouse or pen pauses it by hovering. A touch pauses it for one more interval.
+
+## Dropdown, DropdownButton, SplitButton and NavDropdown
+
+- `popperConfig` is `floatingConfig`: options for Floating UI's `computePosition`.
+- Escape closes the menu wherever the focus is, but not the modal the menu is in. With `autoClose` set to `false` or
+  `inside`, Escape goes to the modal instead.
+- An active item has `aria-current`, as in Bootstrap's documentation, not `aria-selected`.
+- `onSelect` is not called for an item with no `eventKey` or `href`. The menu still closes.
+- `focusFirstItemOnShow` does not depend on `autoClose`. `autoClose` never stops the menu from opening.
+- A custom `as` for `Dropdown.Menu` does not receive `show`, `close` or `align`.
 
 ## Fade
 
@@ -57,11 +82,23 @@ Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components th
 - Escape is ignored if something else has already called `preventDefault()` on it.
 - Focus goes to an `[autofocus]` element if there is one, then to the first control.
 
+## Navbar
+
+- `defaultExpanded` is the uncontrolled version of `expanded`.
+- The toggle has `aria-expanded`.
+
 ## Nav and Tabs
 
 - The Home and End keys work too.
 - `Tabs` generates an `id` if you do not give one.
-- `Nav` does not know about `Navbar` yet. It arrives in phase 3.
+
+## Offcanvas
+
+- With `responsive`, and in `Navbar.Offcanvas`, the content stays where it is written and is never recreated, as in
+  Bootstrap itself. `container` is not used then.
+- It uses Bootstrap's `showing` and `hiding` classes, not `offcanvas-toggling`.
+- With `scroll` it has no `aria-modal`, because the page behind it is still usable.
+- `ref` is the element, and `manager` is gone.
 
 ## Overlay, OverlayTrigger, Tooltip and Popover
 
@@ -80,6 +117,11 @@ Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components th
 
 - `linkClassName` is `linkClass`.
 - Active and disabled items have no `href`, and `onClick` is not called for a disabled one.
+
+## Toast
+
+- A closed toast is removed even with `animation={false}`.
+- `transition` is gone. Use `animation`.
 
 ## ToggleButton and ToggleButtonGroup
 

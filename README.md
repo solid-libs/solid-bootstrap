@@ -3,8 +3,7 @@
 [Bootstrap 5](https://getbootstrap.com/) components for [Solid](https://www.solidjs.com/), with an API close to
 [React-Bootstrap](https://react-bootstrap.github.io/). No bootstrap.js or jQuery.
 
-> **Version 2 is in development.** It is a new implementation for Solid 2, and the interactive components after Modal, Tabs and tooltips (Dropdown, Navbar, Accordion and others) do not exist yet. For
-> Solid 1, use `solid-bootstrap@1`: its code is on the `v1` branch and its documentation is
+> **Version 2 is in development.** It is a new implementation for Solid 2, not yet published to npm. For Solid 1, use `solid-bootstrap@1`: its code is on the `v1` branch and its documentation is
 > [here](https://solid-libs.github.io/solid-bootstrap/).
 
 ## Use

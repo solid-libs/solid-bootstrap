@@ -3,19 +3,27 @@ import flatpickr from "flatpickr";
 import {createSignal, For, onSettled} from "solid-js";
 import type {JSX} from "@solidjs/web";
 import {
+  Accordion,
   Alert,
   Badge,
   Breadcrumb,
   Button,
   ButtonGroup,
   Card,
+  Carousel,
   Col,
+  Collapse,
+  Dropdown,
+  DropdownButton,
   FloatingLabel,
   Form,
   InputGroup,
   ListGroup,
   Modal,
   Nav,
+  Navbar,
+  NavDropdown,
+  Offcanvas,
   OverlayTrigger,
   Pagination,
   Placeholder,
@@ -23,10 +31,13 @@ import {
   ProgressBar,
   Row,
   Spinner,
+  SplitButton,
   Stack,
   Tab,
   Table,
   Tabs,
+  Toast,
+  ToastContainer,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
@@ -46,6 +57,21 @@ export function App() {
       </Example>
       <Example title="Content">
         <Content />
+      </Example>
+      <Example title="Navbar">
+        <Navbars />
+      </Example>
+      <Example title="Dropdown">
+        <Dropdowns />
+      </Example>
+      <Example title="Accordion and Collapse">
+        <Accordions />
+      </Example>
+      <Example title="Carousel">
+        <Carousels />
+      </Example>
+      <Example title="Offcanvas and Toast">
+        <Panels />
       </Example>
       <Example title="Modal">
         <Modals />
@@ -289,6 +315,13 @@ function Modals() {
             Date picker attached to the page body
           </label>
           <DateField />
+          <Dropdown class="mt-3">
+            <Dropdown.Toggle>Dropdown in a modal</Dropdown.Toggle>
+            <Dropdown.Menu>
+              <Dropdown.Item>One</Dropdown.Item>
+              <Dropdown.Item>Two</Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown>
           <OverlayTrigger overlay={<Tooltip>A tooltip in a modal</Tooltip>}>
             <Button class="mt-3" variant="secondary">
               Hover me
@@ -335,6 +368,157 @@ function Overlays() {
       >
         <Button variant="success">Popover</Button>
       </OverlayTrigger>
+    </div>
+  );
+}
+
+function Navbars() {
+  const links = () => (
+    <Nav defaultActiveKey="#home" class="me-auto">
+      <Nav.Link href="#home">Home</Nav.Link>
+      <Nav.Link href="#about">About</Nav.Link>
+      <NavDropdown title="More">
+        <NavDropdown.Item href="#one">One</NavDropdown.Item>
+        <NavDropdown.Divider />
+        <NavDropdown.Item href="#two">Two</NavDropdown.Item>
+      </NavDropdown>
+    </Nav>
+  );
+  return (
+    <Stack gap={3}>
+      <Navbar expand="lg" bg="dark" data-bs-theme="dark" collapseOnSelect class="px-3">
+        <Navbar.Brand href="#home">Collapses</Navbar.Brand>
+        <Navbar.Toggle />
+        <Navbar.Collapse>
+          {links()}
+          <Navbar.Text>Below 992 pixels</Navbar.Text>
+        </Navbar.Collapse>
+      </Navbar>
+      <Navbar expand="lg" bg="light" collapseOnSelect class="px-3">
+        <Navbar.Brand href="#home">Offcanvas</Navbar.Brand>
+        <Navbar.Toggle />
+        <Navbar.Offcanvas placement="end" aria-label="Menu">
+          <Offcanvas.Header closeButton>
+            <Offcanvas.Title>Menu</Offcanvas.Title>
+          </Offcanvas.Header>
+          <Offcanvas.Body>{links()}</Offcanvas.Body>
+        </Navbar.Offcanvas>
+      </Navbar>
+    </Stack>
+  );
+}
+
+function Dropdowns() {
+  const [chosen, setChosen] = createSignal("nothing");
+  const items = () => (
+    <>
+      <Dropdown.Header>Header</Dropdown.Header>
+      <Dropdown.Item eventKey="one">One</Dropdown.Item>
+      <Dropdown.Item eventKey="two">Two</Dropdown.Item>
+      <Dropdown.Item disabled>Disabled</Dropdown.Item>
+    </>
+  );
+  return (
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <DropdownButton title="Dropdown" onSelect={setChosen}>
+        {items()}
+      </DropdownButton>
+      <DropdownButton title="Up, at the end" drop="up" align="end" variant="secondary">
+        {items()}
+      </DropdownButton>
+      <DropdownButton title="To the side" drop="end" variant="secondary" menuVariant="dark">
+        {items()}
+      </DropdownButton>
+      <SplitButton title="Split" variant="success" onSelect={setChosen}>
+        {items()}
+      </SplitButton>
+      <InputGroup class="w-auto">
+        <DropdownButton title="In a group" variant="outline-secondary">
+          {items()}
+        </DropdownButton>
+        <Form.Control aria-label="Text" />
+      </InputGroup>
+      <span>You chose {chosen()}.</span>
+    </div>
+  );
+}
+
+function Accordions() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Row class="g-3">
+      <Col md={6}>
+        <Accordion defaultActiveKey="0">
+          <Accordion.Item eventKey="0">
+            <Accordion.Header>First</Accordion.Header>
+            <Accordion.Body>One item is open at a time.</Accordion.Body>
+          </Accordion.Item>
+          <Accordion.Item eventKey="1">
+            <Accordion.Header>Second</Accordion.Header>
+            <Accordion.Body>Use alwaysOpen to change that.</Accordion.Body>
+          </Accordion.Item>
+        </Accordion>
+      </Col>
+      <Col md={6}>
+        <Button
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open() ? "true" : "false"}
+          aria-controls="collapse"
+        >
+          Toggle
+        </Button>
+        <Collapse in={open()}>
+          <div id="collapse">
+            <Card body class="mt-3">
+              Collapsible content
+            </Card>
+          </div>
+        </Collapse>
+      </Col>
+    </Row>
+  );
+}
+
+function Carousels() {
+  return (
+    <Carousel>
+      <For each={["primary", "success", "danger"]}>
+        {(color) => (
+          <Carousel.Item>
+            <div class={["bg-gradient", `bg-${color}`]} style={{height: "200px"}} />
+            <Carousel.Caption>
+              <h3>{color}</h3>
+            </Carousel.Caption>
+          </Carousel.Item>
+        )}
+      </For>
+    </Carousel>
+  );
+}
+
+function Panels() {
+  const [panel, setPanel] = createSignal(false);
+  const [toast, setToast] = createSignal(false);
+  return (
+    <div class="d-flex gap-2">
+      <Button onClick={() => setPanel(true)}>Open offcanvas</Button>
+      <Button variant="secondary" onClick={() => setToast(true)}>
+        Show toast
+      </Button>
+      <Offcanvas show={panel()} onHide={() => setPanel(false)} aria-labelledby="panel-title">
+        <Offcanvas.Header closeButton>
+          <Offcanvas.Title id="panel-title">Offcanvas</Offcanvas.Title>
+        </Offcanvas.Header>
+        <Offcanvas.Body>Some content</Offcanvas.Body>
+      </Offcanvas>
+      <ToastContainer position="bottom-end" containerPosition="fixed" class="p-3">
+        <Toast show={toast()} autohide onClose={() => setToast(false)}>
+          <Toast.Header>
+            <strong class="me-auto">Toast</strong>
+          </Toast.Header>
+          <Toast.Body>Closes after 5 seconds.</Toast.Body>
+        </Toast>
+      </ToastContainer>
     </div>
   );
 }

@@ -3,22 +3,32 @@ import {pushLayer} from "./layers.js";
 
 export type RootCloseEvent = "click" | "mousedown";
 
-/** Calls `onClose` for a click outside `node`, or Escape. */
+/** Calls `onClose` for a click outside `node` and `trigger`, or Escape. */
 export function createRootClose(options: {
   node: () => HTMLElement | undefined;
+  /** An element that opens and closes `node` itself. */
+  trigger?: () => HTMLElement | undefined;
   enabled: () => boolean;
   event: () => RootCloseEvent;
   onClose: (event: Event) => void;
 }) {
   createEffect(
-    () => [options.enabled() ? options.node() : undefined, options.event()] as const,
-    ([node, type]) => {
+    () =>
+      [
+        options.enabled() ? options.node() : undefined,
+        options.event(),
+        options.trigger?.(),
+      ] as const,
+    ([node, type, trigger]) => {
       if (!node) return;
       const controller = new AbortController();
       const {signal} = controller;
       const openedAt = performance.now();
       // The clicked element may have been replaced by now, so look at where the event has been.
-      const isInside = (event: Event) => event.composedPath().includes(node);
+      const isInside = (event: Event) => {
+        const path = event.composedPath();
+        return path.includes(node) || (!!trigger && path.includes(trigger));
+      };
       let pressedInside = false;
 
       document.addEventListener(

@@ -2,7 +2,12 @@ import {createEffect, createSignal, omit, onFlush, Show} from "solid-js";
 import {dynamic, Portal, type JSX, type ValidComponent} from "@solidjs/web";
 import {createBsComponent} from "./internal/createBsComponent.jsx";
 import {createModalLayer} from "./internal/createModalLayer.js";
-import {clearOnUnmount, createTransition, transitionsEnded} from "./internal/createTransition.js";
+import {
+  clearOnUnmount,
+  createTransition,
+  TRANSITION_KEYS,
+  transitionsEnded,
+} from "./internal/createTransition.js";
 import {resolveContainer} from "./internal/resolveContainer.js";
 import {lockedScrollbarWidth} from "./internal/scrollLock.js";
 import {ModalContext} from "./ModalContext.js";
@@ -71,12 +76,7 @@ const OWN_KEYS = [
   "aria-label",
   "aria-labelledby",
   "aria-describedby",
-  "onEnter",
-  "onEntering",
-  "onEntered",
-  "onExit",
-  "onExiting",
-  "onExited",
+  ...TRANSITION_KEYS,
 ] as const;
 
 function ModalRoot(props: ModalProps) {

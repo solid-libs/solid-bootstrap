@@ -1,22 +1,33 @@
 import {createSignal} from "solid-js";
 import {
+  Accordion,
   Alert,
   Breadcrumb,
   Button,
   Card,
+  Carousel,
   Col,
+  Collapse,
+  Dropdown,
+  DropdownButton,
   Form,
   FloatingLabel,
   InputGroup,
   ListGroup,
   Nav,
+  Navbar,
+  NavDropdown,
+  Offcanvas,
   Pagination,
   Placeholder,
   ProgressBar,
   Ratio,
   Row,
   Stack,
+  SplitButton,
   Table,
+  Toast,
+  ToastContainer,
   ToggleButton,
   ToggleButtonGroup,
   Fade,
@@ -170,6 +181,88 @@ export function App() {
           <Form.Control aria-label="grouped" as="textarea" />
         </InputGroup>
       </Form>
+      <Navbar expand="lg" collapseOnSelect>
+        <Navbar.Brand href="/">brand</Navbar.Brand>
+        <Navbar.Toggle id="toggler" />
+        <Navbar.Collapse id="nav-collapse">
+          <Nav>
+            <Nav.Link href="#x" id="nav-x">
+              x
+            </Nav.Link>
+            <NavDropdown title={<b>More</b>} id="more">
+              <NavDropdown.Item href="#y">
+                <i>y</i>
+              </NavDropdown.Item>
+              <NavDropdown.Divider />
+            </NavDropdown>
+          </Nav>
+        </Navbar.Collapse>
+      </Navbar>
+      <Navbar expand={false}>
+        <Navbar.Toggle id="canvas-toggler">
+          <i>menu</i>
+        </Navbar.Toggle>
+        <Navbar.Offcanvas id="nav-canvas">
+          <Offcanvas.Header closeButton />
+          <Offcanvas.Body>static</Offcanvas.Body>
+        </Navbar.Offcanvas>
+      </Navbar>
+      <Offcanvas id="canvas" show={show()} backdrop={false} autoFocus={false} scroll>
+        canvas
+      </Offcanvas>
+      <Dropdown>
+        <Dropdown.Toggle class="dd-toggle">Dropdown</Dropdown.Toggle>
+        <Dropdown.Menu class="dd-menu">
+          <Dropdown.Item href="#a">
+            <b>a</b>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown>
+      <DropdownButton title="Open from the start" defaultShow autoClose="inside" class="d-inline">
+        <Dropdown.Header>Header</Dropdown.Header>
+        <Dropdown.Item as="button">b</Dropdown.Item>
+      </DropdownButton>
+      <SplitButton title="Split" renderMenuOnMount>
+        <Dropdown.Item>c</Dropdown.Item>
+      </SplitButton>
+      <InputGroup>
+        <DropdownButton title="Grouped">
+          <Dropdown.Item>d</Dropdown.Item>
+        </DropdownButton>
+      </InputGroup>
+      <Accordion defaultActiveKey="0">
+        <Accordion.Item eventKey="0" id="item-a">
+          <Accordion.Header>
+            <b>first</b>
+          </Accordion.Header>
+          <Accordion.Body>first body</Accordion.Body>
+        </Accordion.Item>
+        <Accordion.Item eventKey="1" id="item-b">
+          <Accordion.Header>second</Accordion.Header>
+          <Accordion.Body>second body</Accordion.Body>
+        </Accordion.Item>
+      </Accordion>
+      <Collapse in={!show()}>{(collapse) => <p id="collapse" class={collapse.class} />}</Collapse>
+      <ToastContainer position="bottom-end" containerPosition="static">
+        <Toast id="toast" show={!show()}>
+          <Toast.Header>
+            <b>toast</b>
+          </Toast.Header>
+          <Toast.Body>toast body</Toast.Body>
+        </Toast>
+        <Toast show={show()} id="late-toast">
+          late
+        </Toast>
+      </ToastContainer>
+      <Carousel interval={null} id="carousel" wrap={false}>
+        <Carousel.Item>
+          <b>slide one</b>
+        </Carousel.Item>
+        <Carousel.Item>
+          slide two
+          <Carousel.Caption>caption</Carousel.Caption>
+        </Carousel.Item>
+      </Carousel>
       <footer id="end">end</footer>
     </main>
   );

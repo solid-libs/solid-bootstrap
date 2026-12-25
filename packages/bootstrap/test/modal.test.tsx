@@ -150,11 +150,21 @@ describe("closing", () => {
   test("static backdrop bounces", async () => {
     const {open, onHide} = setup({backdrop: "static", keyboard: false});
     await open();
+    // Counted, because a bounce can be over before a slow browser reports back.
+    let bounces = 0;
+    const observer = new MutationObserver((changes) => {
+      const was = changes[0]?.oldValue?.includes("modal-static");
+      if (!was && $(".modal").classList.contains("modal-static")) bounces += 1;
+    });
+    observer.observe($(".modal"), {attributeFilter: ["class"], attributeOldValue: true});
+    const settled = () => expect.poll(() => $(".modal").className).not.toContain("modal-static");
     await userEvent.click($(".modal"), {position: {x: 5, y: 5}});
-    expect($(".modal").classList).toContain("modal-static");
-    await expect.poll(() => $(".modal").classList.contains("modal-static")).toBe(false);
+    await expect.poll(() => bounces).toBe(1);
+    await settled();
     await userEvent.keyboard("{Escape}");
-    expect($(".modal").classList).toContain("modal-static");
+    await expect.poll(() => bounces).toBe(2);
+    await settled();
+    observer.disconnect();
     expect(onHide).not.toHaveBeenCalled();
   });
   test("onEscapeKeyDown can prevent closing", async () => {
