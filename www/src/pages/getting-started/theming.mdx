@@ -1,0 +1,37 @@
+## Colours and sizes
+
+Most looks come from Bootstrap's CSS variables and Sass, so change them there, as [Bootstrap describes](https://getbootstrap.com/docs/5.3/customize/overview/). The `variant` and `bg` props accept any name, so a colour you add to Bootstrap's `$theme-colors` works too.
+
+## Dark mode
+
+Set `data-bs-theme` on `<html>` for the whole page, or on any element for that part of it. No component needs to know.
+
+<Example name="theming/Dark" />
+
+## Class names
+
+`ThemeProvider` replaces class names for everything inside it. `bsPrefix` does the same for one component.
+
+<Example name="theming/Prefixes" />
+
+## Breakpoints
+
+If your Bootstrap build has other breakpoints, name them for `ThemeProvider`, the largest first. They then work as props of `Col` and `Row`:
+
+```tsx
+<ThemeProvider breakpoints={["desktop", "tablet", "phone"]} minBreakpoint="phone">
+  <Col {...{phone: 12, tablet: 6}} />
+</ThemeProvider>
+```
+
+The spread is for TypeScript, which does not know your names. Breakpoints are read once, when a component is created.
+
+## Right-to-left text
+
+Use Bootstrap's `bootstrap.rtl.css`, set `dir="rtl"` on `<html>`, and tell the components with `ThemeProvider`. Menus then open the other way, and arrow keys and swipes are mirrored.
+
+<Example name="theming/RightToLeft" />
+
+## API
+
+<Api of={["ThemeProvider"]} />

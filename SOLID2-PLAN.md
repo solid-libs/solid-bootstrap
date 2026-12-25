@@ -91,7 +91,7 @@ Each phase ends with lint, types and all tests passing.
    including `Ratio` and `ToggleButtonGroup`, which v1 lacks.
 3. **Interactive components.** (Done on the `solid2` branch.) Collapse, Accordion, Navbar, Dropdown, Toast, Offcanvas and
    Carousel.
-4. **Docs site.** New `www` on Vite, `@solidjs/router` 2 and MDX. Examples are real files, shown both live and as
+4. **Docs site.** (Done on the `solid2` branch.) New `www` on Vite, `@solidjs/router` 2 and MDX. Examples are real files, shown both live and as
    source. API tables are generated from the TypeScript types. Includes a v1 to v2 migration guide.
 5. **Release.** Publish `2.0.0-beta` under the `next` tag, try it in a real app, then release `2.0.0`. Deprecate the
    two old helper packages on npm.

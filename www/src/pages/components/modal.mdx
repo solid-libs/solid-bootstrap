@@ -1,0 +1,39 @@
+## Basic use
+
+You decide when a modal is open. `onHide` is called when someone asks to close it: with the close button, Escape, or a click outside.
+
+<Example name="modal/Basic" />
+
+Name every modal with `aria-labelledby` or `aria-label`.
+
+## Date pickers and other widgets
+
+Widgets that attach themselves to `<body>` work inside a modal. Only the Tab key is kept in; focus moved by a click or a script is left alone.
+
+<Example name="modal/DatePicker" />
+
+## Sizes
+
+<Example name="modal/Sizes" />
+
+## Full screen
+
+<Example name="modal/Fullscreen" />
+
+## Centred and scrolling
+
+`scrollable` scrolls the body and keeps the header and footer in view.
+
+<Example name="modal/Centered" />
+
+## Static backdrop
+
+<Example name="modal/StaticBackdrop" />
+
+## More than one
+
+<Example name="modal/Nested" />
+
+## API
+
+<Api of={["Modal", "Modal.Header", "Modal.Title", "Modal.Body", "Modal.Footer", "Modal.Dialog"]} />

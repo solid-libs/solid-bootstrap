@@ -3,7 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>solid-bootstrap playground</title>
+    <title>Solid-Bootstrap</title>
+    <meta name="description" content="Bootstrap 5 components for Solid 2." />
+    <link rel="icon" href="/logo.svg" />
+    <script>
+      // Before anything is drawn, so that a dark page does not flash white.
+      document.documentElement.dataset.bsTheme =
+        localStorage.getItem("theme") ??
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
   </head>
   <body>
     <div id="root"></div>

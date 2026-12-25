@@ -1,7 +1,7 @@
 # Contributing
 
 - `packages/bootstrap`: the library
-- `www`: a playground for trying components by hand
+- `www`: the documentation site. Pages are in `src/pages`, and their examples in `src/examples`
 
 You need Node 22.12 or later.
 
@@ -11,7 +11,7 @@ npx playwright install
 npm run dev
 ```
 
-`npm run dev` starts the playground, which uses the library's source directly.
+`npm run dev` starts the documentation site, which uses the library's source directly.
 
 Before opening a pull request, run everything CI runs:
 

@@ -1,0 +1,19 @@
+All components can be rendered on a server and hydrated in the browser. There is nothing to set up.
+
+## What the server renders
+
+- `Modal`, and an `Offcanvas` without `responsive` or `renderStaticNode`, are not in the server's HTML. They are attached to `<body>`, which exists only in the browser. One with `show` set opens once the page has loaded.
+- Tooltips, popovers and other overlays are the same.
+- The panes of `Tabs`, closed accordion items and the menus of a `Navbar` are there, for search engines and for people without JavaScript.
+
+## Fade and Collapse
+
+These set classes on the element you give them, which can happen only in the browser. To get the right classes in the server's HTML too, use a function:
+
+```tsx
+<Collapse in={open()}>{(collapse) => <div class={collapse.class}>The details</div>}</Collapse>
+```
+
+## Ids
+
+Labels, tabs, menus and accordions need ids to connect their parts. The components generate them, the same on the server and in the browser.

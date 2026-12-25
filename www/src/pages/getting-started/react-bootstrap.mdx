@@ -1,0 +1,5 @@
+import Differences from "../../../../packages/bootstrap/DIFFERENCES.md";
+
+The components, their parts and their props have the names you know, and Bootstrap's documentation applies to both. In Solid, a component runs once and signals update the page, so pass `show={show()}` rather than `show={show}`. The rest of this page is the full list of deliberate differences.
+
+<Differences components={{...props.components, h1: () => null}} />

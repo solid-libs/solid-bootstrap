@@ -2,8 +2,9 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "node", "mdx"],
     "paths": {"solid-bootstrap": ["../packages/bootstrap/src/index.ts"]}
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "build", "test", "*.ts"]
 }

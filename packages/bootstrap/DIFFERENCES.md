@@ -1,6 +1,6 @@
 # Differences from react-bootstrap
 
-Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components that exist so far.
+Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`).
 
 ## Everywhere
 
@@ -18,6 +18,7 @@ Compared with react-bootstrap `3.0.0-beta.7` (`c2896bec`), for the components th
 - `Collapse` works on its child's DOM element, like `Fade` below. `getDimensionValue` is gone, `dimension` is `height`
   or `width`, and `aria-expanded` is not added to the child: it belongs on the toggle.
 - An accordion button gets `aria-controls`. If you give `Accordion.Collapse` its own `id`, pass it to the button too.
+- `useAccordionButton` also takes the key as a function, for a key that comes from a prop.
 - `onSelect` receives keys as strings. `activeKey={null}` means controlled with nothing open.
 
 ## Alert and ProgressBar

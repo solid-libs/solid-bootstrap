@@ -1,0 +1,91 @@
+/* The site's own layout. The library itself needs only Bootstrap's CSS. */
+:root {
+  --site-header: 3.6rem;
+  scroll-padding-top: calc(var(--site-header) + 1rem);
+  color-scheme: light;
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+}
+
+.site-content {
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+}
+
+.site-article {
+  flex: 1;
+  min-width: 0;
+  max-width: 52rem;
+}
+
+.site-article h2 {
+  margin-top: 2.5rem;
+}
+
+.site-menu .nav-link {
+  color: inherit;
+}
+
+.site-menu .nav-link.active {
+  color: var(--bs-link-color);
+  font-weight: 600;
+}
+
+.site-toc {
+  position: sticky;
+  top: calc(var(--site-header) + 1.5rem);
+  align-self: flex-start;
+  flex: 0 0 12rem;
+}
+
+.site-toc a {
+  text-decoration: none;
+}
+
+@media (min-width: 992px) {
+  .site-menu {
+    position: sticky;
+    top: var(--site-header);
+    flex: 0 0 14rem;
+    height: calc(100vh - var(--site-header));
+    overflow-y: auto;
+  }
+}
+
+.example > :not(pre) {
+  margin: 1.25rem;
+}
+
+.example > pre {
+  max-height: 28rem;
+  margin: 0;
+  border-top: 1px solid var(--bs-border-color);
+  border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+}
+
+.shiki {
+  padding: 1rem;
+  border-radius: var(--bs-border-radius);
+}
+
+.api td:first-child code {
+  white-space: nowrap;
+}
+
+.api td:not(:first-child) code {
+  overflow-wrap: anywhere;
+}
+
+/* Shows where the columns of the grid examples are. */
+.demo-grid .row + .row {
+  margin-top: 1rem;
+}
+
+.demo-grid [class*="col"] {
+  padding-block: 0.5rem;
+  border: 1px solid var(--bs-primary-border-subtle);
+  background: var(--bs-primary-bg-subtle);
+}

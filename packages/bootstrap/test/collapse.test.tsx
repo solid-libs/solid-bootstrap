@@ -263,9 +263,13 @@ describe("Accordion", () => {
   test("custom toggles and layouts", async () => {
     const onClick = vi.fn();
     const Toggle = () => <i id="toggle" onClick={useAccordionButton("x", onClick)} />;
+    const PropToggle = (props: {eventKey: string}) => (
+      <i id="prop-toggle" onClick={useAccordionButton(() => props.eventKey)} />
+    );
     render(() => (
       <Accordion>
         <Toggle />
+        <PropToggle eventKey="x" />
         <Accordion.Collapse as="section" id="content" eventKey="x">
           <b>content</b>
         </Accordion.Collapse>
@@ -274,6 +278,8 @@ describe("Accordion", () => {
     click("#toggle");
     expect(onClick).toHaveBeenCalledOnce();
     await settled("section#content", OPEN);
+    click("#prop-toggle");
+    await settled("section#content", CLOSED);
   });
 
   test("is not closed by selecting something inside it", async () => {

@@ -14,9 +14,9 @@ Solid 2 is not Solid 1 or React. Read these first, from `node_modules`, so they 
 ## Commands
 
 - `npm run check`: lint, types, build and all tests. Run it before calling work done.
-- `npm test`: tests in Chromium, Firefox and WebKit, plus SSR and hydration. Set `BROWSERS=chromium` for one browser.
+- `npm test`: tests in Chromium, Firefox and WebKit, plus SSR and hydration, and opens every page of the site. Set `BROWSERS=chromium` for one browser.
   Needs `npx playwright install` once.
-- `npm run dev`: the playground in `www`, using the library's source.
+- `npm run dev`: the documentation site in `www`, using the library's source.
 
 ## Rules
 
@@ -36,4 +36,7 @@ Solid 2 is not Solid 1 or React. Read these first, from `node_modules`, so they 
 - Tests fail on any console warning. Fix the cause; do not add `untrack` or silence it.
 - New components need a browser test, and a place in `test/hydration/app/App.tsx` if they have ids or render
   conditionally.
+- The site's API tables come from the types and their doc comments. A new component also needs a page in
+  `www/src/pages`, listed in `www/src/pages.ts`. Examples are files in `www/src/examples`, shown with
+  `<Example name="modal/Basic" />`.
 - react-bootstrap's tests are the behaviour checklist. List deliberate differences in `packages/bootstrap/DIFFERENCES.md`.

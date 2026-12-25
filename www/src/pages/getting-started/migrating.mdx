@@ -1,0 +1,66 @@
+Version 2 is a new library for Solid 2, not an update of the old code. The components and most of their props are the same. This page lists what is not. Version 1 stays on npm for Solid 1, and its code is on the [`v1` branch](https://github.com/solid-libs/solid-bootstrap/tree/v1).
+
+## Before you start
+
+1. Move your app to Solid 2. Your own code will need more changes than the components.
+2. Use Bootstrap 5.3 or later. Version 1 also worked with older versions.
+3. Install the new version, and remove `solid-bootstrap-core` and `solid-react-transition` if you installed them yourself. They are not used any more.
+
+```sh
+npm install solid-bootstrap@next bootstrap
+```
+
+`@next` is needed until version 2 is final.
+
+## Renamed or changed props
+
+| Component                              | Version 1                                           | Version 2                                                                                    |
+| -------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Dropdown.Menu, Overlay, OverlayTrigger | `popperConfig`                                      | `floatingConfig`, with [Floating UI](https://floating-ui.com/docs/computePosition)'s options |
+| Dropdown                               | `flip`                                              | `flip` on `Dropdown.Menu`                                                                    |
+| Alert, Overlay, OverlayTrigger, Tabs   | `transition={Component}`                            | `transition` is only `true` or `false`                                                       |
+| Toast                                  | `transition`                                        | `animation`                                                                                  |
+| Carousel                               | `ref` gives `{element, prev, next}`                 | `ref` gives the element, and `apiRef` gives `{prev, next}`                                   |
+| Modal                                  | `ref` gives an object                               | `ref` gives the `.modal` element                                                             |
+| Form.Control                           | `readOnly`                                          | `readonly`                                                                                   |
+| Form.Label                             | `htmlFor`                                           | `for`                                                                                        |
+| Badge, Card                            | `text`                                              | Gone. The text colour follows `bg`; for another, use a class such as `text-dark`             |
+| Popover                                | `body`, `title`                                     | Gone. Use `Popover.Header` and `Popover.Body`                                                |
+| Modal, Offcanvas                       | `manager`                                           | Gone                                                                                         |
+| Fade, Collapse                         | `timeout`, `transitionClasses`, `getDimensionValue` | Gone. The CSS decides how long they take                                                     |
+
+## Custom overlays
+
+The content of an `Overlay` can still be a `Tooltip` or a `Popover`. Version 1 passed the position of anything else through a context. Now use a function, and put what it receives on your element:
+
+```tsx
+<Overlay show={show()} target={button}>
+  {(overlay) => (
+    <div ref={overlay.ref} class={overlay.class} style={overlay.style}>
+      Any element you like
+    </div>
+  )}
+</Overlay>
+```
+
+## Changed behaviour
+
+- **Focus in modals.** Version 1 pulled focus back whenever it left a modal, which broke date pickers and other widgets attached to `<body>`. Now only the Tab key is kept inside.
+- **Nested modals** work, and Escape closes one at a time.
+- **Badges and cards** with a `bg` use Bootstrap's `text-bg-*` classes, which also set a text colour that suits it.
+- **A responsive Offcanvas**, also in a `Navbar`, keeps its content when the window crosses the breakpoint.
+- **Ids** that connect labels, tabs and menus are generated, so you can leave most of them out.
+
+## No longer exported
+
+- The contexts, such as `ModalContext` and `NavbarContext`, and `BootstrapModalManager`, `TransitionWrapper`, `OffcanvasToggling` and `ToastFade`. They were internal.
+- The parts that only had a separate name: `ModalBody`, `ModalFooter`, `ModalTitle`, `OffcanvasBody`, `OffcanvasHeader`, `OffcanvasTitle`, `PopoverBody`, `PopoverHeader` and `ToastBody`. Use `Modal.Body` and so on.
+- Everything in `solid-bootstrap-core`. The components here cover most of what it was used for.
+
+## New
+
+- `Ratio`, `ToggleButtonGroup` and `useAccordionButton`.
+- The `underline` variant of `Nav` and `Tabs`, `responsive` for `Offcanvas`, and `reverse` for `Form.Check`.
+- Bootstrap 5.3's dark mode works everywhere.
+
+Behaviour that differs from React-Bootstrap has [its own page](/getting-started/react-bootstrap).

@@ -12,7 +12,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -p packages/bootstrap && tsc -p www",
-    "test": "npm test --workspace solid-bootstrap",
+    "test": "npm test --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm run build && npm test"
   },
   "devDependencies": {

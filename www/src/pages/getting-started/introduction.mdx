@@ -1,0 +1,48 @@
+## Install
+
+```sh
+npm install solid-bootstrap@next bootstrap
+```
+
+`@next` is needed until version 2 is final.
+
+You need Solid 2. For Solid 1, use [version 1](/getting-started/migrating).
+
+## Add the CSS
+
+The components create Bootstrap's markup and leave the looks to Bootstrap's own CSS. Import it once, in your entry file:
+
+```tsx
+import "bootstrap/dist/css/bootstrap.css";
+```
+
+You can also build it from Sass, or link to it from a CDN. Do not add `bootstrap.js`: the components replace it.
+
+## Use a component
+
+```tsx
+import {Button} from "solid-bootstrap";
+
+export function Save() {
+  return <Button variant="success">Save</Button>;
+}
+```
+
+Every example in this documentation is a complete file that you can copy.
+
+## Props that many components have
+
+- `as` changes the element: `<Card as="article">`. It also takes a component, such as a router's link.
+- `class` is added to Bootstrap's classes. It takes a string, an array or an object.
+- `bsPrefix` replaces the main class name. See [Theming](/getting-started/theming).
+- `ref`, and any other prop the element accepts, go to the element.
+
+## Controlled and uncontrolled
+
+Components with state work both ways. Leave them alone, perhaps with a starting value such as `defaultActiveKey`, and they look after themselves. Or pass the value, such as `activeKey`, and update it in the callback, such as `onSelect`. Then nothing changes unless you change it.
+
+`Modal` and `Offcanvas` are always controlled: they ask to be closed through `onHide`.
+
+## Browsers
+
+Chrome and Edge 105, Firefox 106, and Safari 17.4, or later.

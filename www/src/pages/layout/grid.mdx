@@ -1,0 +1,31 @@
+Bootstrap's grid has twelve columns. A `Container` holds `Row`s, and those hold `Col`s.
+
+## Automatic columns
+
+Columns without a size share what is left.
+
+<Example name="grid/Auto" />
+
+## Sizes per breakpoint
+
+`xs`, `sm`, `md`, `lg`, `xl` and `xxl` set the number of columns from that width up.
+
+<Example name="grid/Responsive" />
+
+## Offset and order
+
+Pass an object to move a column or change its place.
+
+<Example name="grid/OffsetOrder" />
+
+## Columns per row
+
+Set it on the `Row` instead, for a grid of equal items.
+
+<Example name="grid/RowColumns" />
+
+## API
+
+`Container` also has `fluid`. `Row` and `Col` take a prop for each breakpoint: `Row` the number of columns, and `Col` a number, `"auto"`, `true`, or `{span, offset, order}`.
+
+<Api of={["Container", "Row", "Col"]} />

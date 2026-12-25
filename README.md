@@ -9,7 +9,7 @@
 ## Use
 
 ```sh
-npm install solid-bootstrap bootstrap
+npm install solid-bootstrap@next bootstrap
 ```
 
 ```tsx
