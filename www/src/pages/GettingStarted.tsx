@@ -50,7 +50,7 @@ const GettingStarted = () => (
         <Card>
           <Card.Body class="bg-light">
             <pre class="mb-0">
-              <code>{"> npm install solid-bootstrap"}</code>
+              <code>{"> npm install solid-bootstrap@1"}</code>
             </pre>
           </Card.Body>
         </Card>

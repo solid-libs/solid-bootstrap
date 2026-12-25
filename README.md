@@ -2,7 +2,9 @@
 
 ## Documentation
 
-**[Documentation is available here.](https://solid-libs.github.io/solid-bootstrap/)**
+**[Documentation is available here.](https://solid-libs.github.io/solid-bootstrap/v1/)**
+
+> This is version 1, for Solid 1. For Solid 2, use [version 2](https://solid-libs.github.io/solid-bootstrap/).
 
 ## Overview
 
@@ -17,7 +19,7 @@ This is a complete implementation of the Bootstrap 5 components using SolidJS. I
 3. Install `solid-bootstrap` with `npm`, `yarn`, `pnpm`, etc...
 
 ```
-> npm install solid-bootstrap
+> npm install solid-bootstrap@1
 ```
 
 > Tip! You may need to clear out some CSS in the default SolidJS template to get the full Bootstrap experience.

@@ -3,7 +3,7 @@ const GithubSource = (props: {name: string}) => {
   return (
     <span class="float-end">
       <a
-        href={`https://github.com/solid-libs/solid-bootstrap/blob/master/www/src/docs/${name[0]}.${
+        href={`https://github.com/solid-libs/solid-bootstrap/blob/v1/www/src/docs/${name[0]}.${
           name[1] ?? "tsx"
         }?plain=1`}
         rel="noopener"

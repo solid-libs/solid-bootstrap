@@ -53,7 +53,7 @@ function main() {
 
   // Core routes
   fs.mkdirSync(corePath);
-  ["overview", "dropdowns", "modal", "overlays"].forEach((dest) => {
+  ["overview", "button", "dropdown", "modal", "navs and tabs", "overlays"].forEach((dest) => {
     fs.copyFileSync(source, path.join(corePath, `${dest}.html`));
   });
 

@@ -1,11 +1,11 @@
 {
   "name": "solid-bootstrap",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Bootstrap 5 components built with SolidJS",
-  "homepage": "https://solid-libs.github.io/solid-bootstrap",
+  "homepage": "https://solid-libs.github.io/solid-bootstrap/v1/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/solid-libs/solid-bootstrap.git#master"
+    "url": "git+https://github.com/solid-libs/solid-bootstrap.git#v1"
   },
   "author": "Brendan O'Reilly",
   "license": "MIT",
@@ -43,6 +43,6 @@
     "typescript": "^4.9.3"
   },
   "peerDependencies": {
-    "solid-js": ">=1.6.0"
+    "solid-js": ">=1.6.0 <2"
   }
 }

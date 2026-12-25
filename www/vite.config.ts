@@ -4,7 +4,7 @@ import mdx from "@mdx-js/rollup";
 import rehypeHighlight from "rehype-highlight";
 
 export default defineConfig({
-  base: "/solid-bootstrap/",
+  base: "/solid-bootstrap/v1/",
   plugins: [
     {
       ...mdx({
