@@ -47,7 +47,7 @@ describe("Collapse", () => {
     render(() => (
       <Collapse in={open()} {...props}>
         <div id="box" class="mine">
-          <div style={{height: "80px", width: "60px"}}>content</div>
+          <div style={{height: "80px", width: "200px"}}>content</div>
         </div>
       </Collapse>
     ));
@@ -98,7 +98,7 @@ describe("Collapse", () => {
     const setOpen = setup({dimension: "width"});
     expect(classes("#box")).toBe("collapse collapse-horizontal mine");
     setOpen(true);
-    await expect.poll(() => $("#box").style.width).toBe("60px");
+    await expect.poll(() => $("#box").style.width).toBe("200px");
     await settled("#box", "collapse collapse-horizontal mine show");
     expect($("#box").style.width).toBe("");
   });
