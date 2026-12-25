@@ -13,7 +13,12 @@ const components = {
   Example,
   // The router handles links that have `link`, so the examples' own links are left alone.
   a: (props: {href: string; children: JSX.Element}) => (
-    <Show when={props.href.startsWith("/")} fallback={<a href={props.href}>{props.children}</a>}>
+    <Show
+      when={props.href.startsWith("/") && !props.href.startsWith("/v1/")}
+      fallback={
+        <a href={props.href.startsWith("/") ? url(props.href) : props.href}>{props.children}</a>
+      }
+    >
       <a link href={url(props.href)}>
         {props.children}
       </a>

@@ -3,13 +3,15 @@
 [Bootstrap 5](https://getbootstrap.com/) components for [Solid](https://www.solidjs.com/), with an API close to
 [React-Bootstrap](https://react-bootstrap.github.io/). No bootstrap.js or jQuery.
 
-> **Version 2 is in development.** It is a new implementation for Solid 2, not yet published to npm. For Solid 1, use `solid-bootstrap@1`: its code is on the `v1` branch and its documentation is
-> [here](https://solid-libs.github.io/solid-bootstrap/).
+> **Using Solid 1?** Install `solid-bootstrap@1`. It has [its own documentation](https://solid-libs.github.io/solid-bootstrap/v1/), and its code
+> is on the `v1` branch.
+
+[Documentation](https://solid-libs.github.io/solid-bootstrap/)
 
 ## Use
 
 ```sh
-npm install solid-bootstrap@next bootstrap
+npm install solid-bootstrap bootstrap
 ```
 
 ```tsx

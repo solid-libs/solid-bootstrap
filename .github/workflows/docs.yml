@@ -1,0 +1,40 @@
+name: Deploy the documentation
+
+# Started by hand. Replaces everything on the `gh-pages` branch except `v1`, the documentation of
+# version 1, which was built once.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency: docs
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - name: Check that version 1's documentation is there
+        run: test -f site/v1/index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Replace version 2's files
+        run: |
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name v1 -exec rm -rf {} +
+          cp -r www/dist/. site/
+      - name: Publish
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git diff --cached --quiet || git commit -m "Deploy ${GITHUB_SHA}"
+          git push

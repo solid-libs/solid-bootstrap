@@ -7,5 +7,7 @@
 npm install solid-bootstrap bootstrap
 ```
 
-See the [repository](https://github.com/solid-libs/solid-bootstrap#readme) for usage, supported browsers and differences
-from React-Bootstrap. For Solid 1, use `solid-bootstrap@1`.
+- [Documentation](https://solid-libs.github.io/solid-bootstrap/)
+- [Moving from version 1](https://solid-libs.github.io/solid-bootstrap/getting-started/migrating)
+
+Using Solid 1? Install `solid-bootstrap@1` and read [its documentation](https://solid-libs.github.io/solid-bootstrap/v1/).

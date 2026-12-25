@@ -3,6 +3,8 @@
   --site-header: 3.6rem;
   scroll-padding-top: calc(var(--site-header) + 1rem);
   color-scheme: light;
+  /* Bootstrap scrolls smoothly, also to the top of a new page, which any click then interrupts. */
+  scroll-behavior: auto;
 }
 
 [data-bs-theme="dark"] {

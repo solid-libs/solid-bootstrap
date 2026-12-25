@@ -1,3 +1,10 @@
+## 2.0.0
+
+A new implementation for Solid 2 and Bootstrap 5.3. See
+[Moving from version 1](https://solid-libs.github.io/solid-bootstrap/getting-started/migrating).
+
+Version 1 continues on the `v1` branch, for Solid 1.
+
 ## 2025-02-24 - (1.0.21)
 
 - [Fix: Offcanvas component doesn't unmount when dismissed. #45](https://github.com/solid-libs/solid-bootstrap/issues/45)

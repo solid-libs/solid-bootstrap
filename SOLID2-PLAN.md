@@ -93,8 +93,8 @@ Each phase ends with lint, types and all tests passing.
    Carousel.
 4. **Docs site.** (Done on the `solid2` branch.) New `www` on Vite, `@solidjs/router` 2 and MDX. Examples are real files, shown both live and as
    source. API tables are generated from the TypeScript types. Includes a v1 to v2 migration guide.
-5. **Release.** Publish `2.0.0-beta` under the `next` tag, try it in a real app, then release `2.0.0`. Deprecate the
-   two old helper packages on npm.
+5. **Release.** Publish `2.0.0` directly, after trying the packed package in a new app. Version 1's documentation moves
+   to `/v1/` on the same site. Its two helper packages are not deprecated, because version 1 still needs them.
 
 react-bootstrap's test suite (about 700 cases) is the behaviour checklist for phases 1 to 3. Each case is ported or
 listed as deliberately different.

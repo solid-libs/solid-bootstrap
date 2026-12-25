@@ -1,6 +1,7 @@
 import {onSettled} from "solid-js";
 import {Button} from "solid-bootstrap";
-import {url} from "./url.js";
+import {forward} from "../version1.js";
+import {pagePath, url} from "./url.js";
 
 export function Home() {
   onSettled(() => {
@@ -17,6 +18,9 @@ export function Home() {
       <Button as="a" link href={url("components/modal")} size="lg" variant="outline-secondary">
         See a component
       </Button>
+      <p class="mt-4">
+        Using Solid 1? See <a href={url("v1/")}>version 1</a>.
+      </p>
       <ul class="list-unstyled mt-5">
         <li>Works with Bootstrap's own, unmodified CSS.</li>
         <li>No bootstrap.js and no jQuery.</li>
@@ -29,6 +33,8 @@ export function Home() {
 export function NotFound() {
   onSettled(() => {
     document.title = "Page not found – Solid-Bootstrap";
+    const page = forward(pagePath(location.pathname));
+    if (page) location.replace(url(page) + location.hash);
   });
   return (
     <>
@@ -38,7 +44,7 @@ export function NotFound() {
         <a link href={url("getting-started/introduction")}>
           introduction
         </a>
-        .
+        , or <a href={url("v1/")}>version 1</a> if you use Solid 1.
       </p>
     </>
   );

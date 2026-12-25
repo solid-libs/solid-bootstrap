@@ -6,6 +6,7 @@ import {createServer, type ViteDevServer} from "vite";
 import {afterAll, beforeAll, describe, expect, test} from "vitest";
 import {readApi} from "../build/api.ts";
 import {pages} from "../src/pages.ts";
+import {forward, version1Page} from "../src/version1.ts";
 
 const local = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const files = (folder: string, extension: string) =>
@@ -43,6 +44,18 @@ test("every exported component is documented", () => {
   // Documented as `Form.Control.Feedback`, `Form.Switch` and `Pagination.Item`.
   expect(missing).toEqual(["Feedback", "Switch", "PageItem"]);
 }, 30_000);
+
+test("version 1's pages can be found", () => {
+  expect(version1Page("components/modal")).toBe("v1/components/modal");
+  expect(version1Page("components/overlays")).toBe("v1/components/tooltips");
+  expect(version1Page("utilities/ratio")).toBe("v1/");
+  expect(forward("components/popovers")).toBe("v1/components/popovers");
+  expect(forward("core/navs%20and%20tabs/")).toBe("v1/core/navs and tabs");
+  expect(forward("v1/components/modal/")).toBe("v1/components/modal");
+  // Nowhere to go, so it must not send people round in circles.
+  expect(forward("v1/nothing")).toBeUndefined();
+  expect(forward("nothing/")).toBeUndefined();
+});
 
 describe("in a browser", () => {
   let vite: ViteDevServer;
@@ -159,6 +172,10 @@ describe("in a browser", () => {
     expect(page.url()).toBe(`${origin}/components/badge`);
     expect(await page.title()).toBe("Badges – Solid-Bootstrap");
     expect(await page.textContent("#menu .active")).toBe("Badges");
+    await page.click("text=v2");
+    const version1 = page.locator("a:text('Version 1, for Solid 1')");
+    expect(await version1.getAttribute("href")).toBe("/v1/components/badge");
+    await page.keyboard.press("Escape");
     await page.waitForFunction("scrollY === 0");
 
     await page.setViewportSize({width: 500, height: 800});

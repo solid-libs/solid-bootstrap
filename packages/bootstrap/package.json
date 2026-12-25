@@ -1,6 +1,6 @@
 {
   "name": "solid-bootstrap",
-  "version": "2.0.0-alpha.0",
+  "version": "2.0.0",
   "description": "Bootstrap 5 components built with Solid 2",
   "keywords": [
     "bootstrap",
@@ -24,12 +24,12 @@
   "exports": {
     ".": {
       "types": "./dist/source/index.d.ts",
-      "solid": "./dist/source/index.jsx",
+      "solid": "./dist/source/index.js",
       "import": "./dist/index.js"
     }
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && tsc -p tsconfig.build.json && node check-exports.ts",
     "test": "vitest run",
     "prepublishOnly": "npm run build"
   },

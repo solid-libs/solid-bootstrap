@@ -1,9 +1,10 @@
 import {useLocation} from "@solidjs/router";
 import type {JSX} from "@solidjs/web";
 import {createSignal, For} from "solid-js";
-import {Button, Container, Nav, Navbar, Offcanvas} from "solid-bootstrap";
+import {Button, Container, Nav, Navbar, NavDropdown, Offcanvas} from "solid-bootstrap";
 import {sections} from "../pages.js";
-import {url} from "./url.js";
+import {version1Page} from "../version1.js";
+import {pagePath, url} from "./url.js";
 
 export function Layout(props: {children?: JSX.Element}) {
   const location = useLocation();
@@ -29,6 +30,14 @@ export function Layout(props: {children?: JSX.Element}) {
             Solid-Bootstrap
           </Navbar.Brand>
           <Nav>
+            <NavDropdown title="v2" align="end" aria-label="Version">
+              <NavDropdown.Item active href={url("/")}>
+                Version 2, for Solid 2
+              </NavDropdown.Item>
+              <NavDropdown.Item href={url(version1Page(pagePath(location.pathname)))}>
+                Version 1, for Solid 1
+              </NavDropdown.Item>
+            </NavDropdown>
             <Nav.Link href="https://github.com/solid-libs/solid-bootstrap">GitHub</Nav.Link>
             <Nav.Link as="button" type="button" onClick={switchTheme}>
               Light / dark
